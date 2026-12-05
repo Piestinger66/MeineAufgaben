@@ -40,3 +40,15 @@ def app(settings):
 def client(app):
     with api_client(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def make_plan(client):
+    """Legt einen Plan über die API an und gibt ihn (PlanDetail) zurück."""
+
+    def _make(name="Haushalt", **fields):
+        response = client.post("/api/plans", json={"name": name, **fields})
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _make

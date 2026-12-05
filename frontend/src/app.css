@@ -5,6 +5,7 @@
   --bg: light-dark(#f5f5f4, #1c1c1e);
   --sidebar: light-dark(#ebebea, #252528);
   --panel: light-dark(#ffffff, #2c2c30);
+  --hover: light-dark(#e7e7e5, #3a3a3f);
   --card: light-dark(#ffffff, #323236);
   --border: light-dark(#d4d4d2, #45454b);
   --text: light-dark(#1f1f1f, #ececec);
@@ -46,3 +47,40 @@ input, select, textarea {
 
 .muted { color: var(--muted); }
 .error { color: var(--danger); }
+
+/* Menüs (Menu.svelte): Einträge kommen aus dem Aufrufer, daher globale Regeln. */
+[role='menu'] {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  z-index: 20;
+  min-width: 14rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.3rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+[role='menu'] > button {
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0.35rem 0.5rem;
+}
+[role='menu'] > button:hover:not(:disabled) { background: var(--hover); }
+[role='menu'] hr { width: 100%; border: none; border-top: 1px solid var(--border); margin: 0.3rem 0; }
+.danger { color: var(--danger); }
+
+dialog {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  min-width: 22rem;
+  max-width: 36rem;
+}
+dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+.actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }

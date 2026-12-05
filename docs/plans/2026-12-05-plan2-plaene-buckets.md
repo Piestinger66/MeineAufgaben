@@ -85,6 +85,17 @@ def test_name_limits_match_frontend():
     source = (FRONTEND_LIB / "limits.ts").read_text(encoding="utf-8")
     assert f"NAME_MAX = {NAME_MAX};" in source
     assert f"LABEL_NAME_MAX = {LABEL_NAME_MAX};" in source
+
+
+def test_contrast_surfaces_match_app_css():
+    """colors.test.ts prüft den Kontrast gegen SURFACES – das muss --panel aus app.css sein.
+    (Hier statt in vitest: vitest liefert CSS-Importe standardmäßig leer, auch mit ?raw.)"""
+    colors = (FRONTEND_LIB / "colors.ts").read_text(encoding="utf-8")
+    light, dark = re.search(
+        r"SURFACES = \{ light: '(#[0-9a-f]{6})', dark: '(#[0-9a-f]{6})' \}", colors
+    ).groups()
+    css = (FRONTEND_LIB.parent / "app.css").read_text(encoding="utf-8")
+    assert f"--panel: light-dark({light}, {dark});" in css
 ```
 
 - [ ] **Schritt 2: Implementierung**
@@ -1248,7 +1259,6 @@ export const L = {
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import css from '../app.css?raw';
 import { COLOR_KEYS, PALETTE, SURFACES, colorCss, contrastRatio } from './colors';
 
 describe('contrastRatio', () => {
@@ -1271,10 +1281,6 @@ describe('Palette', () => {
 
   it('nutzt light-dark() für beide Modi', () => {
     expect(colorCss('blau')).toBe(`light-dark(${PALETTE.blau.light}, ${PALETTE.blau.dark})`);
-  });
-
-  it('prüft gegen dieselbe Fläche wie app.css (--panel)', () => {
-    expect(css).toContain(`--panel: light-dark(${SURFACES.light}, ${SURFACES.dark});`);
   });
 });
 ```
@@ -2169,7 +2175,9 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); }
   h2 { margin-top: 0; }
   ul { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
   li, form { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; align-items: center; }
-  li :global(.swatches), form :global(.swatches) { grid-column: 1 / -1; }
+  li :global(.swatches), form :global(.swatches) { grid-column: 1 / -1; grid-row: 2; }
+  /* Knopf neben das Namensfeld, Farben darunter – unabhängig von der Reihenfolge im Markup. */
+  li > button, form > button { grid-column: 2; grid-row: 1; }
   form { border-top: 1px solid var(--border); padding-top: 1rem; }
 </style>
 ```

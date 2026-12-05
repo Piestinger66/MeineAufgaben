@@ -211,7 +211,9 @@ def run_window() -> None:
     window = webview.create_window(
         "MeineAufgaben", session_url(port, token), width=1400, height=900, min_size=(900, 560)
     )
-    app = create_app(load_settings(), port=port, session_token=token)
+    app = create_app(
+        load_settings(), port=port, session_token=token, set_window_title=title_setter(window)
+    )
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()

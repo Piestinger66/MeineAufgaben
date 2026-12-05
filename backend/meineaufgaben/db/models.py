@@ -107,7 +107,10 @@ class Plan(Base):
         order_by="Bucket.sort_order",
     )
     labels: Mapped[list["Label"]] = relationship(
-        back_populates="plan", cascade="all, delete-orphan", passive_deletes=True
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Label.id",
     )
 
 

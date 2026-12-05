@@ -1,18 +1,21 @@
 """App-Fabrik: erzeugt die FastAPI-Anwendung für einen Datenordner."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from meineaufgaben import __version__
+from meineaufgaben.api import buckets, labels, plans
+from meineaufgaben.api import settings as settings_api
 from meineaufgaben.config import DEV_PORT, ICON_PATH, Settings, load_settings
 from meineaufgaben.db.migrate import upgrade_to_head
 from meineaufgaben.db.session import make_engine
+from meineaufgaben.errors import DomainError, NotFoundError
 from meineaufgaben.security import (
     LOCAL_HOSTS,
     SESSION_COOKIE,
@@ -46,10 +49,12 @@ def create_app(
     *,
     port: int = DEV_PORT,
     session_token: str | None = None,
+    set_window_title: Callable[[str], None] | None = None,
 ) -> FastAPI:
     """settings: Datenordner. port: Port, unter dem die Oberfläche läuft (bestimmt den
     erlaubten Ursprung). session_token: Geheimnis vorgeben (window.py braucht es schon beim
-    Anlegen des Fensters), sonst ein neues."""
+    Anlegen des Fensters), sonst ein neues. set_window_title: Fenstertitel setzen – nur im
+    pywebview-Fenster."""
     settings = settings or load_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     # Beim Start auf den neuesten Stand bringen. Ab Plan 5: vorher automatisch sichern.
@@ -67,6 +72,7 @@ def create_app(
     app.state.sessionmaker = sessionmaker(engine, expire_on_commit=False)
     app.state.session_token = session_token or new_session_token()
     app.state.sessions = SessionStore()
+    app.state.set_window_title = set_window_title or (lambda _title: None)
 
     allowed_origins = {own_origin(port)}
     if settings.dev_origin is not None:
@@ -78,6 +84,27 @@ def create_app(
     app.add_middleware(OriginMiddleware, allowed_origins=allowed_origins)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
     app.add_middleware(SecurityHeadersMiddleware)
+
+    @app.exception_handler(NotFoundError)
+    async def _not_found(_request: Request, exc: NotFoundError) -> JSONResponse:
+        return JSONResponse(
+            status_code=404, content={"detail": {"code": "not_found", "message": str(exc)}}
+        )
+
+    @app.exception_handler(DomainError)
+    async def _domain_error(_request: Request, exc: DomainError) -> JSONResponse:
+        return JSONResponse(
+            status_code=422, content={"detail": {"code": exc.code, "message": exc.message}}
+        )
+
+    @app.exception_handler(OverflowError)
+    async def _too_large(_request: Request, _exc: OverflowError) -> JSONResponse:
+        # SQLite kennt nur 64-Bit-Ganzzahlen; eine größere ID bricht im Treiber ab, bevor
+        # etwas gespeichert ist – klare Meldung statt Fehler 500.
+        return JSONResponse(
+            status_code=422,
+            content={"detail": {"code": "number_too_large", "message": "Eine Zahl ist zu groß."}},
+        )
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon() -> FileResponse:
@@ -111,6 +138,9 @@ def create_app(
             SESSION_COOKIE, app.state.sessions.create(), httponly=True, samesite="strict", path="/"
         )
         return response
+
+    for router in (plans.router, buckets.router, labels.router, settings_api.router):
+        app.include_router(router)
 
     if settings.frontend_dir is not None and settings.frontend_dir.is_dir():
         # Zuletzt einbinden: /api/... hat Vorrang vor den statischen Dateien.
