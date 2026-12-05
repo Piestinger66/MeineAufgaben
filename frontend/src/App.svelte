@@ -5,6 +5,7 @@
   // bei Fehler werden die Aufgaben neu geladen.
   import { onMount, untrack } from 'svelte';
   import AppearanceMenu from './components/AppearanceMenu.svelte';
+  import BackupDialog from './components/BackupDialog.svelte';
   import Board from './components/Board.svelte';
   import ConfirmDialog from './components/ConfirmDialog.svelte';
   import FilterNotice from './components/FilterNotice.svelte';
@@ -66,6 +67,7 @@
   let tasks = $state<Task[]>([]);
   let error = $state<string | null>(null);
   let showLabels = $state(false);
+  let showBackups = $state(false);
   let confirmation = $state<Confirmation | null>(null);
   let today = $state(todayIso());
 
@@ -348,6 +350,21 @@
     else if (plan.buckets.length) addRequest += 1;
   }
 
+  // --- Sicherungen --------------------------------------------------------------------
+
+  function openBackups() {
+    // Ein wartendes Löschen jetzt ausführen: Nach dem Wiederherstellen gehörte es zu
+    // anderen Daten, und das Neuladen würde es sonst verwerfen.
+    deletion.flush();
+    showBackups = true;
+  }
+
+  function restored() {
+    // Alle Pläne, Ansichten und die Darstellung können sich geändert haben – komplett neu
+    // laden. Die Sitzung bleibt gültig (liegt im Server, nicht in der Datenbank).
+    location.reload();
+  }
+
   // --- Rückfragen ----------------------------------------------------------------------
 
   function confirm() {
@@ -369,6 +386,7 @@
       oncreate={createPlan}
     />
     <footer>
+      <button class="footer-button" onclick={openBackups}>{L.backups}</button>
       <AppearanceMenu {theme} onchange={changeTheme} />
       <span class="muted">{#if version}{L.version(version)}{/if}</span>
     </footer>
@@ -485,6 +503,10 @@
   />
 {/if}
 
+{#if showBackups}
+  <BackupDialog onrestored={restored} onclose={() => (showBackups = false)} />
+{/if}
+
 {#if confirmation}
   <ConfirmDialog
     message={confirmation.message}
@@ -520,6 +542,9 @@
   }
   /* Das Darstellungsmenü muss in die Seitenleiste passen (sonst scrollt sie waagrecht). */
   footer :global(.menu) { min-width: 12rem; }
+  /* wie der Knopf des Darstellungsmenüs (Menu plain) */
+  .footer-button { background: none; border-color: transparent; }
+  .footer-button:hover { border-color: var(--border); }
   .topbar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
   main {
     display: flex;

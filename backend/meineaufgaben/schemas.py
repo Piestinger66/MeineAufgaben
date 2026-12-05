@@ -232,3 +232,23 @@ class TaskOut(Output):
     completed_at: datetime | None
     label_ids: list[int]
     checklist_items: list[ChecklistItemOut]
+
+
+# --- Sicherungen -------------------------------------------------------------------------
+
+
+class BackupOut(Output):
+    name: str
+    created: datetime
+    reason: str | None  # None = von Hand
+    size: int  # Bytes
+    tasks: int | None  # None = Sicherung unlesbar/beschädigt
+
+
+class BackupList(BaseModel):
+    folder: str  # Sicherungsordner – zum Anzeigen (z. B. zum Kopieren auf einen USB-Stick)
+    backups: list[BackupOut]
+
+
+class RestoreResult(BaseModel):
+    safety_backup: str  # Name der Sicherung mit dem Stand vor dem Wiederherstellen

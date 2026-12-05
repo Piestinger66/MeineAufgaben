@@ -10,10 +10,9 @@ from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from meineaufgaben import __version__
-from meineaufgaben.api import buckets, labels, plans, tasks
+from meineaufgaben.api import backups, buckets, labels, plans, tasks
 from meineaufgaben.api import settings as settings_api
 from meineaufgaben.config import DEV_PORT, ICON_PATH, Settings, load_settings
-from meineaufgaben.db.migrate import upgrade_to_head
 from meineaufgaben.db.session import make_engine
 from meineaufgaben.errors import DomainError, NotFoundError
 from meineaufgaben.security import (
@@ -28,6 +27,7 @@ from meineaufgaben.security import (
     new_session_token,
     own_origin,
 )
+from meineaufgaben.services.startup import prepare_database
 
 
 class FrontendFiles(StaticFiles):
@@ -57,8 +57,8 @@ def create_app(
     pywebview-Fenster."""
     settings = settings or load_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    # Beim Start auf den neuesten Stand bringen. Ab Plan 5: vorher automatisch sichern.
-    upgrade_to_head(settings.db_url)
+    # Vor einer Migration sichern, migrieren, einmal täglich sichern (services/startup.py).
+    prepare_database(settings)
     engine = make_engine(settings.db_url)
 
     @asynccontextmanager
@@ -139,7 +139,14 @@ def create_app(
         )
         return response
 
-    for router in (plans.router, buckets.router, labels.router, tasks.router, settings_api.router):
+    for router in (
+        plans.router,
+        buckets.router,
+        labels.router,
+        tasks.router,
+        settings_api.router,
+        backups.router,
+    ):
         app.include_router(router)
 
     if settings.frontend_dir is not None and settings.frontend_dir.is_dir():

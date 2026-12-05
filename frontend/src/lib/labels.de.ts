@@ -112,6 +112,39 @@ export const L = {
     labels: 'Bezeichnungen',
   },
   appearance: 'Darstellung',
+
+  backups: 'Sicherungen',
+  backupFolder: 'Ordner',
+  backupNow: 'Jetzt sichern',
+  noBackups: 'Noch keine Sicherungen.',
+  backupDate: 'Datum',
+  backupReason: 'Anlass',
+  backupTasks: 'Aufgaben',
+  backupSize: 'Größe',
+  backupActions: 'Aktionen',
+  backupDamaged: 'beschädigt',
+  backupReasons: {
+    manual: 'Von Hand',
+    start: 'Beim Start',
+    'vor-update': 'Vor Update',
+    'vor-wiederherstellen': 'Vor Wiederherstellen',
+    'vor-beispiel': 'Vor Beispielplan',
+    other: 'Automatisch',
+  },
+  backupsHint:
+    'Beim Start sichert MeineAufgaben einmal am Tag automatisch (die letzten 14 bleiben) und vor jedem Update.',
+  restore: 'Wiederherstellen',
+  restoreNamed: (created: string, reason: string) =>
+    `Stand vom ${created} (${reason}) wiederherstellen`,
+  deleteBackupNamed: (created: string, reason: string) =>
+    `Sicherung vom ${created} (${reason}) löschen`,
+  restoreFromFile: 'Aus Datei wiederherstellen …',
+  confirmRestore: (created: string) =>
+    `Stand vom ${created} wiederherstellen? Alle Pläne werden ersetzt. Der jetzige Stand wird vorher gesichert.`,
+  confirmRestoreFile: (file: string) =>
+    `Sicherung „${file}“ wiederherstellen? Alle Pläne werden ersetzt. Der jetzige Stand wird vorher gesichert.`,
+  confirmDeleteBackup: (created: string) => `Sicherung vom ${created} endgültig löschen?`,
+  pleaseWait: 'Bitte warten …',
   themeLabels: { system: 'Wie Windows', light: 'Hell', dark: 'Dunkel' },
 
   // Ansagen beim Ziehen per Tastatur (svelte-dnd-action, siehe lib/dnd.ts).

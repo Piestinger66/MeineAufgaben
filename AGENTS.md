@@ -40,6 +40,14 @@ $env:MEINEAUFGABEN_DATA_DIR = "C:\Temp\meineaufgaben-test"
 uv run python -m meineaufgaben          # http://127.0.0.1:8010
 ```
 
+Erfundener **Beispielplan** „Beispiel: Umzug“ (Fälligkeiten relativ zu heute, Bezeichnungen,
+Checkliste) – fügt nur hinzu und sichert eine vorhandene Datenbank vorher. Programm dafür
+schließen:
+
+```powershell
+uv run python -m meineaufgaben.beispiel
+```
+
 Die Anmelde-Adresse mit dem Sitzungsgeheimnis steht in `<Datenordner>\sitzung.url`. Einmal
 öffnen, danach gilt ein Sitzungs-Cookie.
 
@@ -85,5 +93,5 @@ cd frontend; npm test; npm run check
   `{@html}`, Notizen sind reiner Text. Checkliste: `docs/design.md`, Abschnitt „Sicherheit“.
 - **Datenbankänderungen nur über Alembic:** `uv run alembic revision --autogenerate -m "…"` im
   Ordner `backend` und mit gesetztem `MEINEAUFGABEN_DATA_DIR`. Die Migration prüfen und **nur
-  die neue Datei** mit ruff formatieren. Bis Plan 5 (automatische Sicherung vor Migrationen)
-  gibt es nur die Grundschema-Migration.
+  die neue Datei** mit ruff formatieren. Vor jeder Migration sichert das Programm beim Start
+  automatisch (Sicherung mit Anlass `vor-update`, siehe `services/startup.py`).

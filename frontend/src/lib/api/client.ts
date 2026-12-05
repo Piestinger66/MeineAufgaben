@@ -36,15 +36,29 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> =
-    body === undefined ? { ...APP_HEADERS } : { ...APP_HEADERS, 'Content-Type': 'application/json' };
+  if (body === undefined) return send<T>(method, path, { ...APP_HEADERS });
+  return send<T>(
+    method,
+    path,
+    { ...APP_HEADERS, 'Content-Type': 'application/json' },
+    JSON.stringify(body),
+  );
+}
+
+/** Roher Body (z. B. eine hochgeladene Datei) statt JSON. */
+export function requestRaw<T>(method: Method, path: string, body: Blob, contentType: string) {
+  return send<T>(method, path, { ...APP_HEADERS, 'Content-Type': contentType }, body);
+}
+
+async function send<T>(
+  method: Method,
+  path: string,
+  headers: Record<string, string>,
+  body?: BodyInit,
+): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    response = await fetch(`/api${path}`, { method, headers, body });
   } catch {
     throw new ApiError(0, 'network', L.errors.network);
   }

@@ -101,3 +101,20 @@ export interface PlanView {
   sort: TaskSort;
   filter: TaskFilter;
 }
+
+export interface BackupInfo {
+  name: string;
+  created: string; // ISO ohne Zeitzone, lokale Zeit des Rechners
+  reason: string | null; // null = von Hand
+  size: number; // Bytes
+  tasks: number | null; // null = Sicherung beschädigt
+}
+
+export interface BackupList {
+  folder: string;
+  backups: BackupInfo[];
+}
+
+export interface RestoreResult {
+  safety_backup: string;
+}

@@ -127,3 +127,29 @@ gespeichert.
 ## Deine Daten
 
 Alle Daten liegen im Ordner `data` im Programmordner. Es geht nichts ins Internet.
+
+## Sicherungen
+
+MeineAufgaben sichert deine Daten **automatisch**:
+
+- **beim Start**, höchstens einmal am Tag. Die neuesten 14 dieser Sicherungen bleiben, ältere
+  löscht das Programm selbst.
+- **vor einem Update**, wenn eine neue Programmversion die Datenbank umbauen muss. Klappt diese
+  Sicherung nicht, startet das Programm nicht (lieber kein Update als eines ohne Sicherung).
+
+Unten in der Seitenleiste öffnet **Sicherungen** die Übersicht mit Datum, Anlass, Zahl der
+Aufgaben und Größe. Oben steht der Ordner `data\backups`. Von dort kannst du Sicherungen auf
+einen USB-Stick oder in die Cloud kopieren.
+
+- **Jetzt sichern** legt eine Sicherung von Hand an. Sie bleibt, bis du sie selbst löschst.
+- **Wiederherstellen** ersetzt **alle** Pläne durch den Stand der Sicherung. Vorher sichert das
+  Programm den jetzigen Stand (Anlass „Vor Wiederherstellen“), du kannst also zurück. Danach
+  lädt die Oberfläche neu.
+- **Aus Datei wiederherstellen …** nimmt eine Sicherungsdatei von woanders, zum Beispiel nach
+  einem PC-Wechsel (höchstens 100 MB).
+- **Löschen** entfernt eine Sicherung endgültig (mit Rückfrage).
+
+Jede Sicherung wird vor dem Wiederherstellen geprüft. Beschädigte Dateien, Sicherungen aus einer
+neueren Programmversion oder Dateien mit unerwartetem Inhalt lehnt das Programm mit einer Meldung
+ab, deine Daten bleiben dann unverändert. Eine beschädigte Sicherung steht in der Übersicht als
+„beschädigt“ und lässt sich nicht wiederherstellen.
