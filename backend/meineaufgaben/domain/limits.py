@@ -3,3 +3,5 @@ Tests sie per monkeypatch verkleinern können."""
 
 MAX_BUCKETS = 50
 MAX_LABELS = 50
+MAX_TASKS = 5000  # je Plan
+MAX_CHECKLIST_ITEMS = 20  # je Aufgabe, wie im Planner

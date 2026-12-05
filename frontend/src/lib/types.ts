@@ -35,3 +35,45 @@ export interface LabelChanges {
   name?: string;
   color?: ColorKey;
 }
+
+export type Progress = 'not_started' | 'in_progress' | 'completed';
+export type Priority = 'urgent' | 'important' | 'medium' | 'low';
+
+export interface ChecklistItem {
+  id: number;
+  text: string;
+  done: boolean;
+}
+
+export interface Task {
+  id: number;
+  uid: string;
+  plan_id: number;
+  bucket_id: number;
+  title: string;
+  notes: string;
+  progress: Progress;
+  priority: Priority;
+  /** JJJJ-MM-TT oder null */
+  start_date: string | null;
+  due_date: string | null;
+  sort_order: number;
+  completed_at: string | null;
+  label_ids: number[];
+  checklist_items: ChecklistItem[];
+}
+
+export interface TaskChanges {
+  title?: string;
+  notes?: string;
+  progress?: Progress;
+  priority?: Priority;
+  start_date?: string | null;
+  due_date?: string | null;
+  label_ids?: number[];
+}
+
+export interface ChecklistChanges {
+  text?: string;
+  done?: boolean;
+}

@@ -1,0 +1,58 @@
+"""Aufgaben und ihre Checklisten."""
+
+from fastapi import APIRouter
+
+from meineaufgaben.api.deps import SessionDep
+from meineaufgaben.schemas import (
+    ChecklistCreate,
+    ChecklistUpdate,
+    TaskCreate,
+    TaskOrder,
+    TaskOut,
+    TaskUpdate,
+)
+from meineaufgaben.services import checklist as checklist_service
+from meineaufgaben.services import tasks as task_service
+
+router = APIRouter(prefix="/api", tags=["Aufgaben"])
+
+
+@router.get("/plans/{plan_id}/tasks")
+def list_tasks(plan_id: int, session: SessionDep) -> list[TaskOut]:
+    return [TaskOut.model_validate(task) for task in task_service.list_tasks(session, plan_id)]
+
+
+@router.post("/buckets/{bucket_id}/tasks", status_code=201)
+def create_task(bucket_id: int, data: TaskCreate, session: SessionDep) -> TaskOut:
+    return TaskOut.model_validate(task_service.create_task(session, bucket_id, data))
+
+
+@router.put("/buckets/{bucket_id}/task-order")
+def order_bucket(bucket_id: int, data: TaskOrder, session: SessionDep) -> list[TaskOut]:
+    tasks = task_service.order_bucket(session, bucket_id, data.ids)
+    return [TaskOut.model_validate(task) for task in tasks]
+
+
+@router.patch("/tasks/{task_id}")
+def update_task(task_id: int, data: TaskUpdate, session: SessionDep) -> TaskOut:
+    return TaskOut.model_validate(task_service.update_task(session, task_id, data))
+
+
+@router.delete("/tasks/{task_id}", status_code=204)
+def delete_task(task_id: int, session: SessionDep) -> None:
+    task_service.delete_task(session, task_id)
+
+
+@router.post("/tasks/{task_id}/checklist", status_code=201)
+def add_checklist_item(task_id: int, data: ChecklistCreate, session: SessionDep) -> TaskOut:
+    return TaskOut.model_validate(checklist_service.add_item(session, task_id, data))
+
+
+@router.patch("/checklist/{item_id}")
+def update_checklist_item(item_id: int, data: ChecklistUpdate, session: SessionDep) -> TaskOut:
+    return TaskOut.model_validate(checklist_service.update_item(session, item_id, data))
+
+
+@router.delete("/checklist/{item_id}")
+def delete_checklist_item(item_id: int, session: SessionDep) -> TaskOut:
+    return TaskOut.model_validate(checklist_service.delete_item(session, item_id))

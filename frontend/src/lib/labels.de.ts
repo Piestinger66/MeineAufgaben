@@ -1,4 +1,5 @@
 // Alle Oberflächentexte an einer Stelle (docs/design.md, Abschnitt „Oberfläche“).
+import type { AriaStrings } from 'svelte-dnd-action';
 import type { ColorKey } from './colors';
 
 export const COLOR_LABELS: Record<ColorKey, string> = {
@@ -55,6 +56,48 @@ export const L = {
   confirmDeleteLabel: (name: string) =>
     `Bezeichnung „${name}“ löschen? Sie verschwindet auch von allen Aufgaben.`,
 
+  addTask: 'Aufgabe hinzufügen',
+  taskTitle: 'Titel der Aufgabe',
+  completedTasks: (count: number) => `Erledigt (${count})`,
+  markDone: (title: string) => `„${title}“ als erledigt markieren`,
+  markOpen: (title: string) => `„${title}“ wieder öffnen`,
+  progress: 'Fortschritt',
+  progressLabels: { not_started: 'Nicht begonnen', in_progress: 'In Arbeit', completed: 'Erledigt' },
+  priority: 'Priorität',
+  priorityLabels: { urgent: 'Dringend', important: 'Wichtig', medium: 'Mittel', low: 'Niedrig' },
+  bucket: 'Bucket',
+  startDate: 'Beginnt am',
+  dueDate: 'Fällig am',
+  dueOn: (date: string) => `Fällig am ${date}`,
+  overdue: (date: string) => `Überfällig seit ${date}`,
+  dueToday: 'Heute fällig',
+  notes: 'Notizen',
+  noLabelsHint: 'Bezeichnungen legst du im Planmenü an.',
+  checklist: 'Checkliste',
+  checklistItem: 'Eintrag der Checkliste',
+  newChecklistItem: 'Eintrag hinzufügen',
+  checklistFull: (max: number) => `Höchstens ${max} Einträge.`,
+  checklistCount: (done: number, total: number) => `${done} von ${total} erledigt`,
+  deleteChecklistItem: (text: string) => `Eintrag „${text}“ löschen`,
+  taskDetails: 'Aufgabendetails',
+  closePanel: 'Details schließen',
+  deleteTask: 'Aufgabe löschen',
+  taskDeleted: (title: string) => `Aufgabe „${title}“ gelöscht.`,
+  undo: 'Rückgängig',
+
+  // Ansagen beim Ziehen per Tastatur (svelte-dnd-action, siehe lib/dnd.ts).
+  dnd: {
+    dragStarted: ({ itemLabel, position, count }) =>
+      `${itemLabel} aufgenommen, Position ${position} von ${count}. Pfeiltasten verschieben, Tab wechselt den Bucket, Leertaste legt ab.`,
+    movedToPosition: ({ itemLabel, zoneLabel, position, count }) =>
+      `${itemLabel} in ${zoneLabel}, Position ${position} von ${count}.`,
+    movedToZoneStart: ({ itemLabel, zoneLabel }) => `${itemLabel} an den Anfang von ${zoneLabel}.`,
+    movedToZoneEnd: ({ itemLabel, zoneLabel }) => `${itemLabel} ans Ende von ${zoneLabel}.`,
+    dropped: ({ itemLabel, zoneLabel, position, count }) =>
+      `${itemLabel} abgelegt in ${zoneLabel}, Position ${position} von ${count}.`,
+    zoneActiveInstruction: 'Tab wechselt den Bucket, Leertaste legt die Aufgabe hier ab.',
+    zoneDragDisabledInstruction: 'Hier kann nichts abgelegt werden.',
+  } as AriaStrings,
   add: 'Hinzufügen',
   cancel: 'Abbrechen',
   close: 'Schließen',

@@ -3,8 +3,9 @@
 import re
 
 from meineaufgaben.config import PROJECT_ROOT
-from meineaufgaben.db.models import LABEL_NAME_MAX, NAME_MAX
+from meineaufgaben.db.models import LABEL_NAME_MAX, NAME_MAX, NOTES_MAX, TITLE_MAX
 from meineaufgaben.domain.colors import COLORS, DEFAULT_COLOR
+from meineaufgaben.domain.limits import MAX_CHECKLIST_ITEMS
 
 FRONTEND_LIB = PROJECT_ROOT / "frontend" / "src" / "lib"
 
@@ -33,3 +34,10 @@ def test_contrast_surfaces_match_app_css():
     ).groups()
     css = (FRONTEND_LIB.parent / "app.css").read_text(encoding="utf-8")
     assert f"--panel: light-dark({light}, {dark});" in css
+
+
+def test_task_limits_match_frontend():
+    source = (FRONTEND_LIB / "limits.ts").read_text(encoding="utf-8")
+    assert f"TITLE_MAX = {TITLE_MAX};" in source
+    assert f"NOTES_MAX = {NOTES_MAX};" in source
+    assert f"MAX_CHECKLIST_ITEMS = {MAX_CHECKLIST_ITEMS};" in source

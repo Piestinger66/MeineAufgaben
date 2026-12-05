@@ -48,6 +48,43 @@ Aufgaben hängst. Sie gehören zu einem Plan. Du verwaltest sie im Planmenü unt
 kannst du dort direkt umbenennen und umfärben. Das **✕** löscht eine Bezeichnung nach einer
 Rückfrage; sie verschwindet dann auch von allen Aufgaben.
 
+## Aufgaben
+
+**Anlegen:** **+ Aufgabe hinzufügen** oben in einem Bucket, Titel eingeben, Enter. Die neue
+Aufgabe steht oben im Bucket.
+
+**Die Karte** zeigt die Bezeichnungen als farbige Chips, darunter den Titel und eine Zeile mit
+Hinweisen: ‼ dringend, ! wichtig, ↓ niedrig, ◐ in Arbeit, das Fälligkeitsdatum und ☑ mit den
+erledigten Einträgen der Checkliste (etwa 1/3). Ein überfälliges Datum ist rot, ein heute
+fälliges hervorgehoben.
+
+**Abhaken:** Der Kreis links auf der Karte markiert die Aufgabe als erledigt. Sie wandert
+unten in den Bucket unter **Erledigt (…)**; ein Klick darauf klappt die erledigten Aufgaben auf.
+Ein Klick auf den Haken öffnet sie wieder.
+
+**Verschieben mit der Maus:** Karte greifen und an die gewünschte Stelle ziehen, im selben
+Bucket oder in einen anderen.
+
+**Verschieben mit der Tastatur:** Mit Tab zur Karte gehen (zur Karte selbst, nicht zu
+Kreis oder Titel), dann:
+
+- **Leertaste** nimmt die Karte auf,
+- **Pfeil hoch/runter** verschiebt sie im Bucket,
+- **Tab** bzw. **Umschalt+Tab** bringt sie in den nächsten bzw. vorigen Bucket,
+- **Leertaste** legt sie ab, **Esc** ebenso.
+
+**Details:** Ein Klick auf den Titel (oder Enter darauf) öffnet rechts die Details. Alles
+speichert sich selbst: Titel und Notizen beim Verlassen des Feldes, Bucket, Fortschritt und
+Priorität sofort, ein Datum kurz nach der Eingabe. Ein Klick auf eine Bezeichnung hängt sie an
+oder nimmt sie ab. Liegt der Beginn nach dem Fälligkeitsdatum, erscheint oben eine Meldung,
+und das Feld zeigt wieder den gespeicherten Wert. **✕** oder Esc schließt die Details.
+
+**Checkliste:** Eintrag eingeben, Enter. Das Kästchen hakt ab, das ✕ daneben löscht den
+Eintrag. Höchstens 20 Einträge je Aufgabe.
+
+**Löschen:** **Aufgabe löschen** unten in den Details. Die Aufgabe verschwindet sofort, unten
+erscheint für 5 Sekunden **Rückgängig**. Danach ist sie endgültig weg.
+
 ## Hell und dunkel
 
 MeineAufgaben richtet sich nach der Windows-Einstellung (Einstellungen → Personalisierung →

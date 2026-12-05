@@ -52,3 +52,15 @@ def make_plan(client):
         return response.json()
 
     return _make
+
+
+@pytest.fixture
+def make_task(client):
+    """Legt eine Aufgabe über die API an und gibt sie (TaskOut) zurück."""
+
+    def _make(bucket_id, title="Aufgabe"):
+        response = client.post(f"/api/buckets/{bucket_id}/tasks", json={"title": title})
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _make

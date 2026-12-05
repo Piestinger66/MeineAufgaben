@@ -84,3 +84,16 @@ dialog {
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 .actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+
+/* Nur für Bildschirmleser sichtbar (z. B. ausgeschriebene Fälligkeit auf der Karte). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

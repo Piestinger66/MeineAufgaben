@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from meineaufgaben import __version__
-from meineaufgaben.api import buckets, labels, plans
+from meineaufgaben.api import buckets, labels, plans, tasks
 from meineaufgaben.api import settings as settings_api
 from meineaufgaben.config import DEV_PORT, ICON_PATH, Settings, load_settings
 from meineaufgaben.db.migrate import upgrade_to_head
@@ -139,7 +139,7 @@ def create_app(
         )
         return response
 
-    for router in (plans.router, buckets.router, labels.router, settings_api.router):
+    for router in (plans.router, buckets.router, labels.router, tasks.router, settings_api.router):
         app.include_router(router)
 
     if settings.frontend_dir is not None and settings.frontend_dir.is_dir():

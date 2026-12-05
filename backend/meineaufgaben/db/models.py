@@ -38,6 +38,7 @@ TITLE_MAX = 255
 NAME_MAX = 100
 LABEL_NAME_MAX = 50
 COLOR_MAX = 20
+NOTES_MAX = 10_000  # Notizen sind Text; die Grenze prüft schemas.py
 
 
 def utcnow() -> datetime:
@@ -182,6 +183,11 @@ class Task(Base):
         passive_deletes=True,
         order_by="ChecklistItem.sort_order",
     )
+
+    @property
+    def label_ids(self) -> list[int]:
+        """Für die API: Bezeichnungen nur als IDs, sortiert."""
+        return sorted(label.id for label in self.labels)
 
 
 class ChecklistItem(Base):

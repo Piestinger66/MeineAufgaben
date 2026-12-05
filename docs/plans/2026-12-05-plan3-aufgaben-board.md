@@ -29,7 +29,7 @@ vom Nutzer am 2026-12-05 gewählt).
 | Karte | Bezeichnungen als farbige Chips, Titel, Priorität (‼ dringend, ! wichtig, ↓ niedrig; mittel ohne Symbol), ◐ in Arbeit, Fälligkeit (rot bei überfällig, hervorgehoben bei heute), Checklistenstand ☑ 2/5 |
 | Abhaken | Kreis auf der Karte: erledigt ↔ nicht begonnen. Sofort sichtbar |
 | Erledigte | je Bucket unten „Erledigt (n)“, standardmäßig eingeklappt, nicht ziehbar. Der Zustand wird nicht gespeichert |
-| Drag & Drop | offene Aufgaben innerhalb eines Buckets und zwischen Buckets. Tastatur: Leertaste/Enter auf einer Karte, Pfeiltasten, Leertaste (bringt die Bibliothek mit). Bucket-Spalten bleiben über das Bucket-Menü sortierbar |
+| Drag & Drop | offene Aufgaben innerhalb eines Buckets und zwischen Buckets. Tastatur: Leertaste auf einer Karte, Pfeiltasten, Leertaste (bringt die Bibliothek mit; Enter bleibt für die Karte). Bucket-Spalten bleiben über das Bucket-Menü sortierbar |
 | Seitenpanel | rechts, Board bleibt sichtbar. Texte speichern beim Verlassen des Feldes, Auswahlfelder und Daten sofort. Esc oder ✕ schließt. Bucket wechseln im Panel legt die Aufgabe oben in den neuen Bucket |
 | Daten | Start- und Fälligkeitsdatum ohne Uhrzeit, beide leerbar. Start nach Fälligkeit lehnt der Server mit Meldung ab |
 | Löschen | im Panel. Die Aufgabe verschwindet sofort, unten erscheint 5 s lang „Rückgängig“. Erst danach wird wirklich gelöscht. Wird das Programm in diesen 5 s geschlossen, bleibt die Aufgabe erhalten |
@@ -1356,26 +1356,10 @@ Bedienung wird in Aufgabe 13 im Browser abgenommen. `npm run check` muss nach je
 - [ ] **Schritt 1:** `cd frontend; npm install svelte-dnd-action@^0.9.81` (Nutzer hat die
   Bibliothek gewählt; Lockfile wird mit eingecheckt). Danach `npm audit` – keine Befunde
   erwartet; sonst dem Nutzer vorlegen.
-- [ ] **Schritt 2:** `frontend/src/dnd.d.ts` – Svelte-5-Ereignisattribute der Bibliothek
-  für TypeScript bekannt machen:
-
-```ts
-// svelte-dnd-action meldet „consider“ und „finalize“ als eigene DOM-Ereignisse. In Svelte 5
-// heißen die Attribute onconsider/onfinalize – hier für svelte-check deklariert.
-import type { DndEvent, Item } from 'svelte-dnd-action';
-
-declare module 'svelte/elements' {
-  interface HTMLAttributes<T extends EventTarget> {
-    onconsider?: (event: CustomEvent<DndEvent<Item>> & { target: EventTarget & T }) => void;
-    onfinalize?: (event: CustomEvent<DndEvent<Item>> & { target: EventTarget & T }) => void;
-  }
-}
-
-export {};
-```
-
-  Meldet `svelte-check` doppelte Deklarationen (weil das Paket sie inzwischen selbst
-  mitbringt), die Datei wieder entfernen.
+- [ ] **Schritt 2:** ~~`frontend/src/dnd.d.ts`~~ – entfällt: svelte-dnd-action 0.9.81 typisiert
+  `onconsider`/`onfinalize` selbst (`DndZoneAttributes`). Stattdessen `frontend/src/lib/dnd.ts`:
+  `setKeyboardDragTrigger('space')` (Enter bleibt für die Knöpfe der Karte frei) und
+  `setAriaStrings(L.dnd)` (deutsche Bildschirmleser-Ansagen); Aufruf in `main.ts`.
 - [ ] **Schritt 3:** `npm run check` 0/0.
 
 ### Aufgabe 10: Karte, Bucket-Spalte, Board

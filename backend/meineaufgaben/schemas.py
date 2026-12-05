@@ -5,13 +5,21 @@ geprüft – mit deutschen Meldungen, weil die Oberfläche sie direkt anzeigt.
 """
 
 from collections.abc import Callable
+from datetime import date, datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-from meineaufgaben.db.models import LABEL_NAME_MAX, NAME_MAX
+from meineaufgaben.db.models import (
+    LABEL_NAME_MAX,
+    NAME_MAX,
+    NOTES_MAX,
+    TITLE_MAX,
+    Priority,
+    Progress,
+)
 from meineaufgaben.domain.colors import COLORS, DEFAULT_COLOR
-from meineaufgaben.domain.limits import MAX_BUCKETS
+from meineaufgaben.domain.limits import MAX_BUCKETS, MAX_LABELS, MAX_TASKS
 
 
 def _text(max_length: int, what: str) -> Callable[[str], str]:
@@ -32,7 +40,17 @@ def _known_color(value: str) -> str:
     return value
 
 
+def _notes(value: str) -> str:
+    # Notizen bleiben wie eingegeben (Zeilenumbrüche, Leerzeichen); nur die Länge zählt.
+    if len(value) > NOTES_MAX:
+        raise ValueError(f"Die Notizen dürfen höchstens {NOTES_MAX} Zeichen lang sein.")
+    return value
+
+
 Name = Annotated[str, AfterValidator(_text(NAME_MAX, "Der Name"))]
+Title = Annotated[str, AfterValidator(_text(TITLE_MAX, "Der Titel"))]
+ChecklistText = Annotated[str, AfterValidator(_text(TITLE_MAX, "Der Eintrag"))]
+Notes = Annotated[str, AfterValidator(_notes)]
 LabelName = Annotated[str, AfterValidator(_text(LABEL_NAME_MAX, "Die Bezeichnung"))]
 Color = Annotated[str, AfterValidator(_known_color)]
 
@@ -87,6 +105,43 @@ class CurrentPlan(Input):
     plan_id: int | None
 
 
+class TaskCreate(Input):
+    title: Title
+
+
+class TaskUpdate(Input):
+    """Nur mitgeschickte Felder werden geändert. Die Datumsfelder dürfen null sein (= leeren),
+    alle anderen nicht."""
+
+    title: Title | None = None
+    notes: Notes | None = None
+    progress: Progress | None = None
+    priority: Priority | None = None
+    start_date: date | None = None
+    due_date: date | None = None
+    label_ids: list[int] | None = Field(default=None, max_length=MAX_LABELS)
+
+    @model_validator(mode="after")
+    def _required_fields_not_null(self) -> "TaskUpdate":
+        for field in ("title", "notes", "progress", "priority", "label_ids"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"Das Feld „{field}“ darf nicht leer sein.")
+        return self
+
+
+class TaskOrder(Input):
+    ids: list[int] = Field(max_length=MAX_TASKS)
+
+
+class ChecklistCreate(Input):
+    text: ChecklistText
+
+
+class ChecklistUpdate(Input):
+    text: ChecklistText | None = None
+    done: bool | None = None
+
+
 # --- Ausgaben ----------------------------------------------------------------------------
 
 
@@ -112,3 +167,26 @@ class PlanSummary(Output):
 class PlanDetail(PlanSummary):
     buckets: list[BucketOut]
     labels: list[LabelOut]
+
+
+class ChecklistItemOut(Output):
+    id: int
+    text: str
+    done: bool
+
+
+class TaskOut(Output):
+    id: int
+    uid: str
+    plan_id: int
+    bucket_id: int
+    title: str
+    notes: str
+    progress: Progress
+    priority: Priority
+    start_date: date | None
+    due_date: date | None
+    sort_order: int
+    completed_at: datetime | None
+    label_ids: list[int]
+    checklist_items: list[ChecklistItemOut]
