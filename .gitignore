@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Daten – niemals Echtdaten ins Repository!
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Geheimnisse
+.env
+.env.*
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+
+# Lokale Startkonfiguration (enthält rechnerspezifische Pfade)
+.claude/launch.json
+
+# Editor / Betriebssystem
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Lokale Claude-Code-Einstellungen und Ergebnisse von Sicherheitsprüfungen
+.claude/settings.local.json
+CLAUDE-SECURITY-*/
