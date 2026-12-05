@@ -1,0 +1,62 @@
+// Einziger Zugang des Frontends zur HTTP-API.
+import { L } from '../labels.de';
+
+/** Pflicht-Header für alle Anfragen – ändernde Anfragen ohne ihn lehnt das Backend ab. */
+export const APP_HEADERS = { 'X-MeineAufgaben': '1' } as const;
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+
+  constructor(status: number, code: string | null, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** Übersetzt eine Fehlerantwort des Backends in eine verständliche Meldung. */
+export function errorFromResponse(status: number, body: unknown): ApiError {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (detail && typeof detail === 'object' && !Array.isArray(detail) && 'message' in detail) {
+    const { code, message } = detail as { code?: string; message: string };
+    return new ApiError(status, code ?? null, message);
+  }
+  if (Array.isArray(detail)) {
+    // Pydantic-Validierungsfehler: eigene Meldungen tragen den Vorspann "Value error, ".
+    const message = detail
+      .map((item) => String((item as { msg?: unknown }).msg ?? '').replace(/^Value error, /, ''))
+      .filter(Boolean)
+      .join(' ');
+    return new ApiError(status, 'validation', message || L.errors.status(status));
+  }
+  return new ApiError(status, null, L.errors.status(status));
+}
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> =
+    body === undefined ? { ...APP_HEADERS } : { ...APP_HEADERS, 'Content-Type': 'application/json' };
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'network', L.errors.network);
+  }
+  if (!response.ok) {
+    throw errorFromResponse(response.status, await response.json().catch(() => null));
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export interface AppInfo {
+  version: string;
+}
+
+export const getInfo = (): Promise<AppInfo> => request('GET', '/info');
