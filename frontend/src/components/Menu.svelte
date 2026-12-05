@@ -7,10 +7,14 @@
     label: string;
     align?: 'left' | 'right';
     plain?: boolean;
+    /** menu: Einträge sind Knöpfe; dialog: beliebiger Inhalt (z. B. Kontrollkästchen). */
+    kind?: 'menu' | 'dialog';
+    /** nach oben aufklappen (unten in der Seitenleiste) */
+    up?: boolean;
     button: Snippet;
     children: Snippet<[() => void]>;
   }
-  let { label, align = 'left', plain = false, button, children }: Props = $props();
+  let { label, align = 'left', plain = false, kind = 'menu', up = false, button, children }: Props = $props();
 
   let open = $state(false);
   let root = $state<HTMLElement>();
@@ -20,7 +24,10 @@
     if (open && root && !root.contains(e.target as Node)) open = false;
   }
   function onwindowkey(e: KeyboardEvent) {
-    if (open && e.key === 'Escape') open = false;
+    if (open && e.key === 'Escape') {
+      open = false;
+      e.preventDefault(); // TaskPanel ignoriert behandelte Esc-Tasten
+    }
   }
 </script>
 
@@ -30,7 +37,7 @@
   <button
     class="trigger"
     class:plain
-    aria-haspopup="menu"
+    aria-haspopup={kind}
     aria-expanded={open}
     aria-label={label}
     title={label}
@@ -39,7 +46,9 @@
     {@render button()}
   </button>
   {#if open}
-    <div class="menu" class:right={align === 'right'} role="menu">{@render children(close)}</div>
+    <div class="menu" class:right={align === 'right'} class:up role={kind} aria-label={label}>
+      {@render children(close)}
+    </div>
   {/if}
 </div>
 
@@ -49,4 +58,5 @@
   .plain { background: none; border-color: transparent; }
   .plain:hover { border-color: var(--border); }
   .right { left: auto; right: 0; }
+  .up { top: auto; bottom: calc(100% + 0.25rem); }
 </style>

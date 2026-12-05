@@ -77,3 +77,27 @@ export interface ChecklistChanges {
   text?: string;
   done?: boolean;
 }
+
+export type Theme = 'system' | 'light' | 'dark';
+export type ViewKind = 'board' | 'list';
+export type DueFilter = 'overdue' | 'today' | 'this_week' | 'no_date';
+export type SortColumn = 'bucket' | 'title' | 'progress' | 'priority' | 'start_date' | 'due_date';
+
+export interface TaskFilter {
+  due: DueFilter[];
+  priority: Priority[];
+  progress: Progress[];
+  label_ids: number[];
+}
+
+export interface TaskSort {
+  column: SortColumn;
+  direction: 'asc' | 'desc';
+}
+
+/** Je Plan gemerkt (backend: schemas.PlanView). Der Suchtext gehört nicht dazu. */
+export interface PlanView {
+  view: ViewKind;
+  sort: TaskSort;
+  filter: TaskFilter;
+}

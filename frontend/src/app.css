@@ -49,7 +49,7 @@ input, select, textarea {
 .error { color: var(--danger); }
 
 /* Menüs (Menu.svelte): Einträge kommen aus dem Aufrufer, daher globale Regeln. */
-[role='menu'] {
+.menu {
   position: absolute;
   top: calc(100% + 0.25rem);
   left: 0;
@@ -63,14 +63,14 @@ input, select, textarea {
   border-radius: 6px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
 }
-[role='menu'] > button {
+.menu > button {
   text-align: left;
   background: none;
   border: none;
   padding: 0.35rem 0.5rem;
 }
-[role='menu'] > button:hover:not(:disabled) { background: var(--hover); }
-[role='menu'] hr { width: 100%; border: none; border-top: 1px solid var(--border); margin: 0.3rem 0; }
+.menu > button:hover:not(:disabled) { background: var(--hover); }
+.menu hr { width: 100%; border: none; border-top: 1px solid var(--border); margin: 0.3rem 0; }
 .danger { color: var(--danger); }
 
 dialog {

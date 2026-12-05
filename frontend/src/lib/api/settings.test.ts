@@ -1,0 +1,28 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as api from './settings';
+import { DEFAULT_VIEW } from '../view';
+
+describe('API für Einstellungen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['getTheme', () => api.getTheme(), 'GET', '/api/settings/theme', undefined],
+    ['setTheme', () => api.setTheme('dark'), 'PUT', '/api/settings/theme', { theme: 'dark' }],
+    ['getPlanView', () => api.getPlanView(4), 'GET', '/api/settings/plans/4/view', undefined],
+    [
+      'setPlanView',
+      () => api.setPlanView(4, DEFAULT_VIEW),
+      'PUT',
+      '/api/settings/plans/4/view',
+      DEFAULT_VIEW,
+    ],
+  ] as const)('%s', async (_name, call, method, url, body) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await call();
+    const [calledUrl, init] = fetchMock.mock.calls[0];
+    expect(calledUrl).toBe(url);
+    expect(init.method).toBe(method);
+    expect(init.body === undefined ? undefined : JSON.parse(init.body)).toEqual(body);
+  });
+});

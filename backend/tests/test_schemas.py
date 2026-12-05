@@ -3,7 +3,15 @@
 import pytest
 from pydantic import ValidationError
 
-from meineaufgaben.schemas import LabelCreate, PlanCreate, PlanUpdate, TaskCreate, TaskUpdate
+from meineaufgaben.schemas import (
+    LabelCreate,
+    PlanCreate,
+    PlanUpdate,
+    PlanView,
+    TaskCreate,
+    TaskUpdate,
+    ThemeSetting,
+)
 
 
 def message(error: ValidationError) -> str:
@@ -80,3 +88,46 @@ def test_required_task_fields_cannot_be_null(field):
 def test_unknown_progress_is_rejected():
     with pytest.raises(ValidationError):
         TaskUpdate(progress="fertig")
+
+
+def test_plan_view_defaults():
+    view = PlanView()
+    assert view.model_dump() == {
+        "view": "board",
+        "sort": {"column": "bucket", "direction": "asc"},
+        "filter": {"due": [], "priority": [], "progress": [], "label_ids": []},
+    }
+
+
+def test_plan_view_removes_duplicates():
+    view = PlanView.model_validate({"filter": {"due": ["today", "today"], "label_ids": [3, 3, 1]}})
+    assert view.filter.due == ["today"]
+    assert view.filter.label_ids == [3, 1]
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"view": "kalender"},
+        {"sort": {"column": "notes"}},
+        {"sort": {"direction": "up"}},
+        {"filter": {"due": ["tomorrow"]}},
+        {"filter": {"priority": ["sehr"]}},
+        {"filter": {"label_ids": list(range(51))}},
+        {"filter": {"label_ids": ["x"]}},
+        {"extra": 1},
+    ],
+)
+def test_plan_view_rejects_unknown_values(data):
+    with pytest.raises(ValidationError):
+        PlanView.model_validate(data)
+
+
+@pytest.mark.parametrize("theme", ["system", "light", "dark"])
+def test_theme_values(theme):
+    assert ThemeSetting(theme=theme).theme == theme
+
+
+def test_theme_rejects_unknown():
+    with pytest.raises(ValidationError):
+        ThemeSetting(theme="blau")

@@ -6,7 +6,7 @@ geprüft – mit deutschen Meldungen, weil die Oberfläche sie direkt anzeigt.
 
 from collections.abc import Callable
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
@@ -103,6 +103,48 @@ class LabelUpdate(Input):
 
 class CurrentPlan(Input):
     plan_id: int | None
+
+
+def _unique(values: list) -> list:
+    """Doppelte Einträge entfernen, Reihenfolge behalten."""
+    return list(dict.fromkeys(values))
+
+
+Theme = Literal["system", "light", "dark"]
+DueFilter = Literal["overdue", "today", "this_week", "no_date"]
+SortColumn = Literal["bucket", "title", "progress", "priority", "start_date", "due_date"]
+
+
+class ThemeSetting(Input):
+    theme: Theme
+
+
+class TaskFilter(Input):
+    due: Annotated[list[DueFilter], AfterValidator(_unique)] = Field(
+        default_factory=list, max_length=4
+    )
+    priority: Annotated[list[Priority], AfterValidator(_unique)] = Field(
+        default_factory=list, max_length=4
+    )
+    progress: Annotated[list[Progress], AfterValidator(_unique)] = Field(
+        default_factory=list, max_length=3
+    )
+    label_ids: Annotated[list[int], AfterValidator(_unique)] = Field(
+        default_factory=list, max_length=MAX_LABELS
+    )
+
+
+class TaskSort(Input):
+    column: SortColumn = "bucket"
+    direction: Literal["asc", "desc"] = "asc"
+
+
+class PlanView(Input):
+    """Ansicht eines Plans, wie sie sich das Programm merkt (ohne Suchtext)."""
+
+    view: Literal["board", "list"] = "board"
+    sort: TaskSort = Field(default_factory=TaskSort)
+    filter: TaskFilter = Field(default_factory=TaskFilter)
 
 
 class TaskCreate(Input):

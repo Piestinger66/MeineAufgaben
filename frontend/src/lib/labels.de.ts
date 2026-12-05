@@ -85,6 +85,35 @@ export const L = {
   taskDeleted: (title: string) => `Aufgabe „${title}“ gelöscht.`,
   undo: 'Rückgängig',
 
+  viewLabel: 'Ansicht',
+  viewLabels: { board: 'Board', list: 'Liste' },
+  search: 'Suchen',
+  searchHint: 'Suchen in Titel und Notizen (Taste /)',
+  filter: 'Filter',
+  filterWithCount: (count: number) => `Filter (${count})`,
+  filterDue: 'Fälligkeit',
+  dueLabels: {
+    overdue: 'Überfällig',
+    today: 'Heute',
+    this_week: 'Diese Woche',
+    no_date: 'Ohne Datum',
+  },
+  clearFilter: 'Filter und Suche löschen',
+  filterActive: (shown: number, total: number) => `Filter aktiv: ${shown} von ${total} Aufgaben.`,
+  dragOff: 'Ziehen ist aus, solange Filter oder Suche aktiv sind.',
+  noMatches: 'Keine Treffer.',
+  columns: {
+    title: 'Titel',
+    bucket: 'Bucket',
+    progress: 'Fortschritt',
+    priority: 'Priorität',
+    start_date: 'Beginnt',
+    due_date: 'Fällig',
+    labels: 'Bezeichnungen',
+  },
+  appearance: 'Darstellung',
+  themeLabels: { system: 'Wie Windows', light: 'Hell', dark: 'Dunkel' },
+
   // Ansagen beim Ziehen per Tastatur (svelte-dnd-action, siehe lib/dnd.ts).
   dnd: {
     dragStarted: ({ itemLabel, position, count }) =>

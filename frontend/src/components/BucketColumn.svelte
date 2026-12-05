@@ -1,6 +1,7 @@
 <script lang="ts">
   // Ein Bucket: Kopf mit Menü, neue Aufgabe, offene Aufgaben (Drag & Drop) und darunter die
   // erledigten, eingeklappt.
+  import { untrack } from 'svelte';
   import { dndzone, TRIGGERS, type DndEvent, type Item } from 'svelte-dnd-action';
   import { flip } from 'svelte/animate';
   import { trackKeyboardDrag } from '../lib/dnd';
@@ -19,6 +20,10 @@
     tasks: Task[];
     labels: Label[];
     today: string;
+    /** Filter/Suche aktiv: Ziehen aus, leerer Bucket zeigt „Keine Treffer.“ */
+    filtered: boolean;
+    /** Zählt hoch, wenn „Aufgabe hinzufügen“ per Taste N aufgehen soll (nur erste Spalte). */
+    addRequest: number;
     onrename: (name: string) => void;
     onmove: (direction: -1 | 1) => void;
     ondelete: () => void;
@@ -28,7 +33,7 @@
     onopen: (task: Task) => void;
   }
   let {
-    bucket, first, last, tasks, labels, today,
+    bucket, first, last, tasks, labels, today, filtered, addRequest,
     onrename, onmove, ondelete, onaddtask, onreorder, ontoggle, onopen,
   }: Props = $props();
 
@@ -40,6 +45,17 @@
   let renaming = $state(false);
   let adding = $state(false);
   let showDone = $state(false);
+
+  // Taste N: Jede neue Anfrage öffnet das Eingabefeld der gerade ersten Spalte. Der Wert beim
+  // Erzeugen zählt nicht; ein Verschieben der Buckets (first ändert sich) löst nichts aus.
+  let handledRequest = untrack(() => addRequest);
+  $effect(() => {
+    const request = addRequest;
+    if (request !== handledRequest) {
+      handledRequest = request;
+      if (untrack(() => first)) adding = true;
+    }
+  });
 
   const flipDurationMs =
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -116,6 +132,7 @@
       items,
       flipDurationMs,
       type: 'task',
+      dragDisabled: filtered,
       dropTargetStyle: { outline: '2px dashed var(--accent)', outlineOffset: '2px' },
     }}
     onconsider={consider}
@@ -128,7 +145,7 @@
     {/each}
   </div>
   {#if items.length === 0 && groups.done.length === 0}
-    <p class="muted empty">{L.noTasks}</p>
+    <p class="muted empty">{filtered ? L.noMatches : L.noTasks}</p>
   {/if}
 
   {#if groups.done.length}

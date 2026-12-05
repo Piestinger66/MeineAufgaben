@@ -3,6 +3,7 @@
 import pytest
 from apiclient import api_client
 
+from meineaufgaben.db.models import AppSetting
 from meineaufgaben.main import create_app
 
 URL = "/api/settings/current-plan"
@@ -59,3 +60,73 @@ def test_renaming_current_plan_updates_title(client, make_plan, titles):
     assert titles[-1] == "Haushalt – MeineAufgaben"
     client.patch(f"/api/plans/{plan['id']}", json={"name": "Wohnung"})
     assert titles[-1] == "Wohnung – MeineAufgaben"
+
+
+THEME_URL = "/api/settings/theme"
+
+
+def view_url(plan_id):
+    return f"/api/settings/plans/{plan_id}/view"
+
+
+def test_theme_defaults_to_system(client):
+    assert client.get(THEME_URL).json() == {"theme": "system"}
+
+
+def test_theme_is_remembered(client):
+    assert client.put(THEME_URL, json={"theme": "dark"}).json() == {"theme": "dark"}
+    assert client.get(THEME_URL).json() == {"theme": "dark"}
+
+
+def test_theme_rejects_unknown_value(client):
+    assert client.put(THEME_URL, json={"theme": "blau"}).status_code == 422
+    assert client.get(THEME_URL).json() == {"theme": "system"}
+
+
+VIEW = {
+    "view": "list",
+    "sort": {"column": "due_date", "direction": "desc"},
+    "filter": {
+        "due": ["overdue", "today"],
+        "priority": ["urgent"],
+        "progress": [],
+        "label_ids": [],
+    },
+}
+
+
+def test_plan_view_defaults(client, make_plan):
+    plan = make_plan()
+    assert client.get(view_url(plan["id"])).json()["view"] == "board"
+
+
+def test_plan_view_is_remembered_per_plan(client, make_plan):
+    plan, other = make_plan(), make_plan("Garten")
+    assert client.put(view_url(plan["id"]), json=VIEW).json() == VIEW
+    assert client.get(view_url(plan["id"])).json() == VIEW
+    assert client.get(view_url(other["id"])).json()["view"] == "board"
+
+
+def test_plan_view_unknown_plan(client):
+    assert client.get(view_url(999)).status_code == 404
+    assert client.put(view_url(999), json=VIEW).status_code == 404
+
+
+def test_plan_view_rejects_invalid(client, make_plan):
+    plan = make_plan()
+    bad = {**VIEW, "sort": {"column": "notes; DROP TABLE task", "direction": "asc"}}
+    assert client.put(view_url(plan["id"]), json=bad).status_code == 422
+
+
+def test_plan_view_is_deleted_with_plan(client, make_plan, session):
+    plan = make_plan()
+    client.put(view_url(plan["id"]), json=VIEW)
+    client.delete(f"/api/plans/{plan['id']}")
+    assert session.get(AppSetting, f"plan_view:{plan['id']}") is None
+
+
+def test_broken_stored_view_falls_back_to_default(client, make_plan, session):
+    plan = make_plan()
+    session.add(AppSetting(key=f"plan_view:{plan['id']}", value='{"view": "kalender"}'))
+    session.commit()
+    assert client.get(view_url(plan["id"])).json()["view"] == "board"

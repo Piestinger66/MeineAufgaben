@@ -54,6 +54,7 @@ def update_plan(
 @router.delete("/{plan_id}", status_code=204)
 def delete_plan(plan_id: int, session: SessionDep) -> None:
     plan_service.delete_plan(session, plan_id)
+    settings_service.forget_plan(session, plan_id)
 
 
 @router.post("/{plan_id}/buckets", status_code=201)

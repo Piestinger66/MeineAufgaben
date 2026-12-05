@@ -85,10 +85,44 @@ Eintrag. Höchstens 20 Einträge je Aufgabe.
 **Löschen:** **Aufgabe löschen** unten in den Details. Die Aufgabe verschwindet sofort, unten
 erscheint für 5 Sekunden **Rückgängig**. Danach ist sie endgültig weg.
 
+## Ansicht Liste
+
+Oben rechts schaltet **Board | Liste** um. Die Liste zeigt alle Aufgaben des Plans in einer
+Tabelle, auch die erledigten (durchgestrichen). Ein Klick auf einen Spaltenkopf sortiert danach,
+ein zweiter Klick dreht die Reihenfolge um. Aufgaben ohne Datum stehen beim Sortieren nach
+Datum immer unten. Der Kreis hakt ab, der Titel öffnet die Details. **+ Aufgabe hinzufügen**
+über der Tabelle legt die Aufgabe im ersten Bucket an.
+
+## Filter und Suche
+
+**Filter** öffnet vier Gruppen: Fälligkeit (Überfällig, Heute, Diese Woche – Montag bis
+Sonntag –, Ohne Datum), Priorität, Fortschritt und Bezeichnungen. Innerhalb einer Gruppe reicht
+ein Treffer („Dringend **oder** Wichtig“), zwischen den Gruppen muss alles passen („Dringend
+**und** Bezeichnung Finanzen“). Die Zahl am Knopf zeigt, wie viele Häkchen gesetzt sind.
+
+**Suchen** findet Aufgaben, deren Titel oder Notizen alle eingegebenen Wörter enthalten –
+Groß- und Kleinschreibung egal. **Esc** im Suchfeld leert es.
+
+Solange Filter oder Suche Aufgaben ausblenden, steht oben **Filter aktiv: x von y Aufgaben**.
+Im Board ist das Ziehen dann aus, damit nichts zwischen ausgeblendete Aufgaben rutscht.
+**Filter und Suche löschen** zeigt wieder alles. Eine neu angelegte Aufgabe bleibt sichtbar,
+bis du Filter oder Suche änderst.
+
+Ansicht, Filter und Sortierung merkt sich MeineAufgaben **je Plan**, auch nach einem Neustart.
+Die Suche beginnt jedes Mal leer.
+
+## Tastenkürzel
+
+- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle)
+- **/** – in die Suche springen
+
+Beides wirkt nicht, während du in ein Feld tippst.
+
 ## Hell und dunkel
 
-MeineAufgaben richtet sich nach der Windows-Einstellung (Einstellungen → Personalisierung →
-Farben → „Modus auswählen“). Eine eigene Umschaltung im Programm kommt später.
+Unten in der Seitenleiste wählt **Darstellung** zwischen **Wie Windows** (folgt Einstellungen →
+Personalisierung → Farben → „Modus auswählen“), **Hell** und **Dunkel**. Die Wahl bleibt
+gespeichert.
 
 ## Deine Daten
 

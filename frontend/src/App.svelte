@@ -3,21 +3,29 @@
   // API aus. Pläne/Buckets: nach jeder Änderung neu laden. Aufgaben: die Server-Antwort
   // ersetzt die geänderte Aufgabe; Drag & Drop und Abhaken wirken sofort (optimistisch),
   // bei Fehler werden die Aufgaben neu geladen.
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import AppearanceMenu from './components/AppearanceMenu.svelte';
   import Board from './components/Board.svelte';
   import ConfirmDialog from './components/ConfirmDialog.svelte';
+  import FilterNotice from './components/FilterNotice.svelte';
   import LabelDialog from './components/LabelDialog.svelte';
   import PlanHeader from './components/PlanHeader.svelte';
   import Sidebar from './components/Sidebar.svelte';
+  import TaskList from './components/TaskList.svelte';
   import TaskPanel from './components/TaskPanel.svelte';
+  import Toolbar from './components/Toolbar.svelte';
   import UndoBar from './components/UndoBar.svelte';
   import { ApiError, getInfo } from './lib/api/client';
   import * as api from './lib/api/plans';
+  import * as settingsApi from './lib/api/settings';
   import * as taskApi from './lib/api/tasks';
   import { DelayedAction } from './lib/delayed';
   import { L } from './lib/labels.de';
   import { moveBucket, pickStartPlan } from './lib/plans';
+  import { shortcutFor } from './lib/shortcuts';
   import { applyBucketOrder, orderWithTaskOnTop, todayIso, toggleCompleted } from './lib/tasks';
+  import { applyTheme } from './lib/theme';
+  import { activeFilter, DEFAULT_VIEW, filterTasks, isFiltering, sortTasks } from './lib/view';
   import type {
     Bucket,
     ChecklistChanges,
@@ -25,8 +33,11 @@
     PlanChanges,
     PlanDetail,
     PlanSummary,
+    PlanView,
     Task,
     TaskChanges,
+    TaskFilter,
+    Theme,
   } from './lib/types';
 
   interface Confirmation {
@@ -36,6 +47,18 @@
   }
 
   const UNDO_MS = 5000;
+
+  let { initialTheme }: { initialTheme: Theme } = $props();
+  let theme = $state(untrack(() => initialTheme));
+
+  // Ansicht des Plans (gemerkt) und Suche (nicht gemerkt).
+  let planView = $state<PlanView>(DEFAULT_VIEW);
+  let query = $state('');
+  // Trotz Filter sichtbar: neu angelegte Aufgaben, bis Filter oder Suche sich ändern.
+  let keep = $state<number[]>([]);
+  // Taste N: zählt hoch, die erste Spalte bzw. die Liste öffnet dann „Aufgabe hinzufügen“.
+  let addRequest = $state(0);
+  let toolbar = $state<ReturnType<typeof Toolbar>>();
 
   let version = $state<string | null>(null);
   let plans = $state<PlanSummary[]>([]);
@@ -58,6 +81,14 @@
   let undoMessage = $state<string | null>(null);
   const visibleTasks = $derived(tasks.filter((t) => t.id !== hiddenTaskId));
 
+  const filter = $derived(plan ? activeFilter(planView.filter, plan.labels) : planView.filter);
+  const filtering = $derived(isFiltering(filter, query));
+  // Die geöffnete Aufgabe bleibt sichtbar, auch wenn eine Änderung sie aus dem Filter wirft.
+  const shownTasks = $derived(
+    filterTasks(visibleTasks, filter, query, today, openTaskId === null ? keep : [...keep, openTaskId]),
+  );
+  const listTasks = $derived(plan ? sortTasks(shownTasks, planView.sort, plan.buckets) : []);
+
   async function attempt(action: () => Promise<void>) {
     error = null;
     try {
@@ -74,8 +105,22 @@
   async function openPlan(id: number | null) {
     deletion.flush(); // ein wartendes Löschen gehört zum bisherigen Plan
     openTaskId = null;
-    plan = id === null ? null : await api.getPlan(id);
-    tasks = id === null ? [] : await taskApi.listTasks(id);
+    query = '';
+    keep = [];
+    if (id === null) {
+      plan = null;
+      tasks = [];
+      planView = DEFAULT_VIEW;
+    } else {
+      const [nextPlan, nextTasks, nextView] = await Promise.all([
+        api.getPlan(id),
+        taskApi.listTasks(id),
+        settingsApi.getPlanView(id),
+      ]);
+      plan = nextPlan;
+      tasks = nextTasks;
+      planView = nextView;
+    }
     await api.setCurrentPlan(id);
   }
 
@@ -206,6 +251,7 @@
     attempt(async () => {
       const created = await taskApi.createTask(bucketId, title);
       tasks = [...tasks, created];
+      if (filtering) keep = [...keep, created.id];
     });
 
   const changeTask = (id: number, changes: TaskChanges) =>
@@ -260,6 +306,48 @@
     undoMessage = null;
   }
 
+  // --- Ansicht, Filter, Suche, Darstellung --------------------------------------------
+
+  function changeView(next: PlanView) {
+    if (!plan) return;
+    const { id } = plan;
+    planView = next; // sofort sichtbar; Speichern im Hintergrund
+    attempt(async () => {
+      await settingsApi.setPlanView(id, next);
+    });
+  }
+
+  function changeFilter(next: TaskFilter) {
+    keep = [];
+    changeView({ ...planView, filter: next });
+  }
+
+  function changeQuery(next: string) {
+    keep = [];
+    query = next;
+  }
+
+  function clearFilter() {
+    query = '';
+    changeFilter(DEFAULT_VIEW.filter);
+  }
+
+  function changeTheme(next: Theme) {
+    theme = next;
+    applyTheme(next);
+    attempt(async () => {
+      await settingsApi.setTheme(next);
+    });
+  }
+
+  function onshortcut(e: KeyboardEvent) {
+    const shortcut = shortcutFor(e, document.querySelector('dialog[open]') !== null);
+    if (!shortcut || !plan) return;
+    e.preventDefault();
+    if (shortcut === 'search') toolbar?.focusSearch();
+    else if (plan.buckets.length) addRequest += 1;
+  }
+
   // --- Rückfragen ----------------------------------------------------------------------
 
   function confirm() {
@@ -268,6 +356,8 @@
     if (pending) attempt(pending.run);
   }
 </script>
+
+<svelte:window onkeydown={onshortcut} />
 
 <div class="layout">
   <aside class="sidebar">
@@ -278,7 +368,10 @@
       onopen={(id) => attempt(() => openPlan(id))}
       oncreate={createPlan}
     />
-    <footer class="muted">{#if version}{L.version(version)}{/if}</footer>
+    <footer>
+      <AppearanceMenu {theme} onchange={changeTheme} />
+      <span class="muted">{#if version}{L.version(version)}{/if}</span>
+    </footer>
   </aside>
 
   <main>
@@ -290,28 +383,66 @@
     {/if}
 
     {#if plan}
-      <PlanHeader
-        {plan}
-        onrename={(name) => changePlan({ name })}
-        oncolor={(color) => changePlan({ color })}
-        onarchive={(archived) => changePlan({ archived })}
-        ondelete={askDeletePlan}
-        onlabels={() => (showLabels = true)}
-      />
-      <div class="workspace">
-        <Board
+      <div class="topbar">
+        <PlanHeader
           {plan}
-          tasks={visibleTasks}
-          {today}
-          onadd={addBucket}
-          onrename={renameBucket}
-          onmove={shiftBucket}
-          ondelete={askDeleteBucket}
-          onaddtask={addTask}
-          onreorder={reorderBucket}
-          ontoggle={toggleTask}
-          onopen={(task) => (openTaskId = task.id)}
+          onrename={(name) => changePlan({ name })}
+          oncolor={(color) => changePlan({ color })}
+          onarchive={(archived) => changePlan({ archived })}
+          ondelete={askDeletePlan}
+          onlabels={() => (showLabels = true)}
         />
+        <Toolbar
+          bind:this={toolbar}
+          view={planView.view}
+          {query}
+          {filter}
+          labels={plan.labels}
+          onview={(view) => changeView({ ...planView, view })}
+          onquery={changeQuery}
+          onfilter={changeFilter}
+        />
+      </div>
+      {#if filtering}
+        <FilterNotice
+          shown={shownTasks.length}
+          total={visibleTasks.length}
+          board={planView.view === 'board'}
+          onclear={clearFilter}
+        />
+      {/if}
+      <div class="workspace">
+        {#if planView.view === 'board'}
+          <Board
+            {plan}
+            tasks={shownTasks}
+            {today}
+            filtered={filtering}
+            {addRequest}
+            onadd={addBucket}
+            onrename={renameBucket}
+            onmove={shiftBucket}
+            ondelete={askDeleteBucket}
+            onaddtask={addTask}
+            onreorder={reorderBucket}
+            ontoggle={toggleTask}
+            onopen={(task) => (openTaskId = task.id)}
+          />
+        {:else}
+          <TaskList
+            tasks={listTasks}
+            buckets={plan.buckets}
+            labels={plan.labels}
+            {today}
+            sort={planView.sort}
+            filtered={filtering}
+            {addRequest}
+            onsort={(sort) => changeView({ ...planView, sort })}
+            onaddtask={(title) => plan && plan.buckets[0] && addTask(plan.buckets[0].id, title)}
+            ontoggle={toggleTask}
+            onopen={(task) => (openTaskId = task.id)}
+          />
+        {/if}
         {#if openTask}
           {#key `${openTask.id}-${panelKey}`}
             <TaskPanel
@@ -379,7 +510,17 @@
     overflow-y: auto;
   }
   .brand { font-size: 1.2rem; font-weight: 600; }
-  footer { margin-top: auto; font-size: 0.8rem; }
+  footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+  }
+  /* Das Darstellungsmenü muss in die Seitenleiste passen (sonst scrollt sie waagrecht). */
+  footer :global(.menu) { min-width: 12rem; }
+  .topbar { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
   main {
     display: flex;
     flex-direction: column;

@@ -10,6 +10,8 @@
     plan: PlanDetail;
     tasks: Task[];
     today: string;
+    filtered: boolean;
+    addRequest: number;
     onadd: (name: string) => void;
     onrename: (id: number, name: string) => void;
     onmove: (id: number, direction: -1 | 1) => void;
@@ -20,7 +22,7 @@
     onopen: (task: Task) => void;
   }
   let {
-    plan, tasks, today, onadd, onrename, onmove, ondelete, onaddtask, onreorder, ontoggle, onopen,
+    plan, tasks, today, filtered, addRequest, onadd, onrename, onmove, ondelete, onaddtask, onreorder, ontoggle, onopen,
   }: Props = $props();
 
   let adding = $state(false);
@@ -35,6 +37,8 @@
       {tasks}
       labels={plan.labels}
       {today}
+      {filtered}
+      {addRequest}
       onrename={(name) => onrename(bucket.id, name)}
       onmove={(direction) => onmove(bucket.id, direction)}
       ondelete={() => ondelete(bucket)}
@@ -64,6 +68,9 @@
 
 <style>
   .board {
+    /* Bezugsrahmen für absolut positionierte .sr-only-Texte der Karten – sonst ragen sie
+       aus dem Scrollbereich und die ganze Seite scrollt waagrecht. */
+    position: relative;
     flex: 1;
     min-width: 0;
     display: flex;

@@ -1,4 +1,5 @@
-"""Einstellungen in app_setting: Schlüssel nur aus fester Liste, Werte als JSON.
+"""Einstellungen in app_setting: Schlüssel nur aus fester Liste (bzw. aus einer Plan-ID
+gebaut), Werte als JSON.
 
 Serverseitig statt localStorage, weil das Fenster bei jedem Start einen anderen Port (und
 damit einen anderen Ursprung) hat.
@@ -6,25 +7,45 @@ damit einen anderen Ursprung) hat.
 
 import json
 
+from pydantic import ValidationError
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from meineaufgaben.db.models import AppSetting, Plan
+from meineaufgaben.schemas import PlanView, Theme, ThemeSetting
 from meineaufgaben.services.plans import get_plan
 
 CURRENT_PLAN = "current_plan_id"
-KNOWN_KEYS = frozenset({CURRENT_PLAN})
+THEME = "theme"
+KNOWN_KEYS = frozenset({CURRENT_PLAN, THEME})
+PLAN_VIEW_PREFIX = "plan_view:"
+
+
+def _plan_view_key(plan_id: int) -> str:
+    return f"{PLAN_VIEW_PREFIX}{int(plan_id)}"
+
+
+def _check_key(key: str) -> None:
+    if key in KNOWN_KEYS:
+        return
+    suffix = key.removeprefix(PLAN_VIEW_PREFIX)
+    if suffix == key or not suffix.isdigit():
+        raise KeyError(key)
 
 
 def _read(session: Session, key: str) -> object:
-    if key not in KNOWN_KEYS:
-        raise KeyError(key)
+    _check_key(key)
     row = session.get(AppSetting, key)
-    return None if row is None else json.loads(row.value)
+    if row is None:
+        return None
+    try:
+        return json.loads(row.value)
+    except ValueError:
+        return None  # kaputter Wert: wie „nicht gesetzt“
 
 
 def _write(session: Session, key: str, value: object) -> None:
-    if key not in KNOWN_KEYS:
-        raise KeyError(key)
+    _check_key(key)
     row = session.get(AppSetting, key)
     if row is None:
         session.add(AppSetting(key=key, value=json.dumps(value)))
@@ -46,3 +67,41 @@ def set_current_plan(session: Session, plan_id: int | None) -> Plan | None:
     plan = None if plan_id is None else get_plan(session, plan_id)
     _write(session, CURRENT_PLAN, plan_id)
     return plan
+
+
+def theme(session: Session) -> Theme:
+    """Darstellung; ohne (gültigen) gespeicherten Wert „Wie Windows“."""
+    try:
+        return ThemeSetting(theme=_read(session, THEME)).theme
+    except ValidationError:
+        return "system"
+
+
+def set_theme(session: Session, value: Theme) -> Theme:
+    _write(session, THEME, value)
+    return value
+
+
+def plan_view(session: Session, plan_id: int) -> PlanView:
+    """Gemerkte Ansicht des Plans; Standard, wenn keine (gültige) gespeichert ist."""
+    get_plan(session, plan_id)  # 404 für unbekannte Pläne
+    stored = _read(session, _plan_view_key(plan_id))
+    if stored is None:
+        return PlanView()
+    try:
+        return PlanView.model_validate(stored)
+    except ValidationError:
+        return PlanView()
+
+
+def set_plan_view(session: Session, plan_id: int, view: PlanView) -> PlanView:
+    get_plan(session, plan_id)
+    _write(session, _plan_view_key(plan_id), view.model_dump(mode="json"))
+    return view
+
+
+def forget_plan(session: Session, plan_id: int) -> None:
+    """Nach dem Löschen eines Plans: seine gemerkte Ansicht entfernen (SQLite kann die ID
+    später wieder vergeben)."""
+    session.execute(delete(AppSetting).where(AppSetting.key == _plan_view_key(plan_id)))
+    session.commit()
