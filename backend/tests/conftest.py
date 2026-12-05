@@ -1,0 +1,42 @@
+import pytest
+from apiclient import api_client
+from sqlalchemy.orm import Session
+
+from meineaufgaben.config import Settings
+from meineaufgaben.db.migrate import upgrade_to_head
+from meineaufgaben.db.session import make_engine
+from meineaufgaben.main import create_app
+
+
+@pytest.fixture
+def settings(tmp_path):
+    """Jeder Test bekommt einen eigenen, leeren Datenordner."""
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    return Settings(data_dir=data_dir)
+
+
+@pytest.fixture
+def engine(settings):
+    """Datenbank, deren Schema aus den Migrationen stammt (nicht aus create_all)."""
+    upgrade_to_head(settings.db_url)
+    engine = make_engine(settings.db_url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def session(engine):
+    with Session(engine) as db_session:
+        yield db_session
+
+
+@pytest.fixture
+def app(settings):
+    return create_app(settings)
+
+
+@pytest.fixture
+def client(app):
+    with api_client(app) as test_client:
+        yield test_client

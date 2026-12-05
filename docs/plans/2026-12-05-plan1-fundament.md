@@ -1160,6 +1160,7 @@ def test_deleting_plan_removes_everything(session):
     task = make_task(session)
     plan = session.get(Plan, task.plan_id)
     label = Label(plan=plan, name="Steuer", color="rot")
+    session.add(label)
     task.labels.append(label)
     task.checklist_items.append(ChecklistItem(text="Belege sammeln"))
     session.commit()
@@ -1723,7 +1724,8 @@ Dann von Hand:
 - [ ] **Schritt 1: Test kopieren** (zuerst, muss fehlschlagen)
 
 ```powershell
-(Get-Content "$src\tests\test_launcher.py" -Raw) -replace 'stammbaum', 'meineaufgaben' |
+(Get-Content "$src\tests\test_launcher.py" -Raw) -creplace 'STAMMBAUM_', 'MEINEAUFGABEN_' `
+  -replace 'stammbaum', 'meineaufgaben' |
   Set-Content backend\tests\test_launcher.py -Encoding utf8NoBOM
 ```
 

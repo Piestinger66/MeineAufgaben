@@ -1,0 +1,193 @@
+"""Datenmodell (docs/design.md, Abschnitt „Datenmodell“).
+
+Löschregeln liegen in der Datenbank (ON DELETE CASCADE) UND im ORM (passive_deletes): So
+löscht auch ein direktes SQL-DELETE alle abhängigen Zeilen, und das ORM lädt sie vorher
+nicht unnötig.
+"""
+
+import uuid
+from datetime import UTC, date, datetime
+from enum import StrEnum
+
+from sqlalchemy import (
+    Column,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+# Feste Namen für Constraints – nötig, damit Alembic sie bei späteren Tabellen-Umbauten
+# (SQLite „batch“) wiederfindet.
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+TITLE_MAX = 255
+NAME_MAX = 100
+LABEL_NAME_MAX = 50
+COLOR_MAX = 20
+
+
+def utcnow() -> datetime:
+    """UTC ohne Zeitzonen-Angabe: SQLite speichert keine Zeitzone, so bleibt es eindeutig."""
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+def new_uid() -> str:
+    return str(uuid.uuid4())
+
+
+class Progress(StrEnum):
+    NOT_STARTED = "not_started"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+
+
+class Priority(StrEnum):
+    URGENT = "urgent"
+    IMPORTANT = "important"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+def _enum(enum_class: type[StrEnum], name: str) -> Enum:
+    """Als Text mit CHECK-Constraint speichern (Werte, nicht Python-Namen)."""
+    return Enum(
+        enum_class,
+        name=name,
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=lambda members: [member.value for member in members],
+        validate_strings=True,
+    )
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class AppSetting(Base):
+    """Einstellungen als Schlüssel/JSON-Wert (Hell/Dunkel, Filter je Plan …). Serverseitig,
+    weil localStorage bei zufälligem Port nach jedem Start leer wäre."""
+
+    __tablename__ = "app_setting"
+
+    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+
+
+class Plan(Base):
+    __tablename__ = "plan"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(NAME_MAX))
+    color: Mapped[str] = mapped_column(String(COLOR_MAX))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    archived: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    buckets: Mapped[list["Bucket"]] = relationship(
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Bucket.sort_order",
+    )
+    labels: Mapped[list["Label"]] = relationship(
+        back_populates="plan", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class Bucket(Base):
+    __tablename__ = "bucket"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(NAME_MAX))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+    plan: Mapped[Plan] = relationship(back_populates="buckets")
+    tasks: Mapped[list["Task"]] = relationship(
+        back_populates="bucket",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Task.sort_order",
+    )
+
+
+class Label(Base):
+    __tablename__ = "label"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(LABEL_NAME_MAX))
+    color: Mapped[str] = mapped_column(String(COLOR_MAX))
+
+    plan: Mapped[Plan] = relationship(back_populates="labels")
+
+
+task_label = Table(
+    "task_label",
+    Base.metadata,
+    Column("task_id", ForeignKey("task.id", ondelete="CASCADE"), primary_key=True),
+    Column("label_id", ForeignKey("label.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Task(Base):
+    __tablename__ = "task"
+    __table_args__ = (Index("ix_task_bucket_order", "bucket_id", "sort_order"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Stabile, weltweit eindeutige ID – für den späteren ICS-Austausch mit dem Kalender.
+    uid: Mapped[str] = mapped_column(String(36), unique=True, default=new_uid)
+    # plan_id doppelt zu bucket.plan_id: schnelle plan-übergreifende Abfragen. Die Services
+    # halten beide stimmig (Aufgabe wandert nur zwischen Buckets desselben Plans).
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plan.id", ondelete="CASCADE"), index=True)
+    bucket_id: Mapped[int] = mapped_column(ForeignKey("bucket.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(TITLE_MAX))
+    notes: Mapped[str] = mapped_column(Text, default="")
+    progress: Mapped[Progress] = mapped_column(
+        _enum(Progress, "progress"), default=Progress.NOT_STARTED
+    )
+    priority: Mapped[Priority] = mapped_column(_enum(Priority, "priority"), default=Priority.MEDIUM)
+    start_date: Mapped[date | None] = mapped_column(Date)
+    due_date: Mapped[date | None] = mapped_column(Date, index=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    bucket: Mapped[Bucket] = relationship(back_populates="tasks")
+    labels: Mapped[list[Label]] = relationship(secondary=task_label, passive_deletes=True)
+    checklist_items: Mapped[list["ChecklistItem"]] = relationship(
+        back_populates="task",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="ChecklistItem.sort_order",
+    )
+
+
+class ChecklistItem(Base):
+    __tablename__ = "checklist_item"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("task.id", ondelete="CASCADE"), index=True)
+    text: Mapped[str] = mapped_column(String(TITLE_MAX))
+    done: Mapped[bool] = mapped_column(default=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+    task: Mapped[Task] = relationship(back_populates="checklist_items")
