@@ -70,6 +70,7 @@ spätere Ansicht „Meine Aufgaben“ und Kalender bleiben trivial).
 | `task` | id, uid (UUID), plan_id, bucket_id, title, notes, progress, priority, start_date, due_date, sort_order, completed_at, created_at, updated_at |
 | `task_label` | task_id, label_id |
 | `checklist_item` | id, task_id, text, done, sort_order |
+| `app_setting` | key, value (JSON) – Hell/Dunkel, Filter je Plan u. ä. |
 
 Entscheidungen:
 - **Notizen als reiner Text** – kein HTML, damit grundsätzlich kein XSS.
@@ -80,6 +81,9 @@ Entscheidungen:
 - **Sortierung:** Ganzzahl je Bucket; beim Verschieben schreibt der Server die Reihenfolge
   des betroffenen Buckets neu.
 - **Bucket löschen** löscht enthaltene Aufgaben (mit Rückfrage; Sicherung vorhanden).
+- **Einstellungen serverseitig** (`app_setting`), nicht im `localStorage`: Das Fenster läuft
+  auf einem zufälligen Port, der Ursprung – und damit `localStorage` – wechselt bei jedem
+  Start (ergänzt 2026-12-05 bei der Planung).
 
 ## Oberfläche
 
