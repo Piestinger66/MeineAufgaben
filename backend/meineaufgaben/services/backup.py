@@ -6,10 +6,10 @@ konsistent, wenn das Programm gerade schreibt (WAL). Gesichert wird über den Da
 """
 
 import re
-import shutil
 import sqlite3
 import tempfile
 import zipfile
+import zlib
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -92,6 +92,29 @@ def create_backup(
     return target
 
 
+SAFE_COMPRESSION = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+_CHUNK = 1024**2
+
+
+def copy_db_entry(archive: zipfile.ZipFile, target: Path, max_bytes: int) -> None:
+    """Entpackt aufgaben.db aus einer (fremden) Sicherung nach target.
+
+    Nur stored/deflated (so legt das Programm selbst an): bei bzip2, LZMA und zstd entpackt
+    Python jeden Block ohne Grenze – eine Zip-Bombe sprengte den Speicher, bevor die Größe
+    laut Archiv greift (Befund F3 des Security-Scans). Gezählt wird, was wirklich entpackt
+    wird; über max_bytes bricht das Kopieren ab."""
+    info = archive.getinfo(DB_ENTRY)
+    if info.compress_type not in SAFE_COMPRESSION:
+        raise DomainError("invalid_backup", "Die Datei ist keine Sicherung von MeineAufgaben.")
+    written = 0
+    with archive.open(info) as source, open(target, "wb") as destination:
+        while chunk := source.read(_CHUNK):
+            written += len(chunk)
+            if written > max_bytes:
+                raise DomainError("backup_too_large", "Die Sicherung ist entpackt zu groß.")
+            destination.write(chunk)
+
+
 def _count_tasks(zip_path: Path) -> int | None:
     """Aufgaben in der Datenbank einer Sicherung – None, wenn sie sich nicht lesen lässt."""
     try:
@@ -99,8 +122,7 @@ def _count_tasks(zip_path: Path) -> int | None:
             if archive.getinfo(DB_ENTRY).file_size > COUNT_MAX_BYTES:
                 return None
             db_path = Path(tmp) / DB_ENTRY
-            with archive.open(DB_ENTRY) as source, open(db_path, "wb") as destination:
-                shutil.copyfileobj(source, destination)
+            copy_db_entry(archive, db_path, COUNT_MAX_BYTES)
             connection = sqlite3.connect(db_path)
             try:
                 # Fremde Datei: nichts aus ihrem Schema ausführen, und nur eine echte Tabelle
@@ -114,7 +136,17 @@ def _count_tasks(zip_path: Path) -> int | None:
                 return connection.execute("SELECT COUNT(*) FROM task").fetchone()[0]
             finally:
                 connection.close()
-    except (zipfile.BadZipFile, KeyError, sqlite3.Error, OSError):
+    except (
+        zipfile.BadZipFile,
+        KeyError,
+        sqlite3.Error,
+        OSError,
+        DomainError,
+        EOFError,
+        RuntimeError,  # z. B. verschlüsselter Eintrag
+        NotImplementedError,  # unbekanntes Packverfahren
+        zlib.error,
+    ):
         return None
 
 

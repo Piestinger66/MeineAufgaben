@@ -47,4 +47,20 @@ describe('API für Aufgaben', () => {
     expect(init.body === undefined ? undefined : JSON.parse(init.body)).toEqual(body);
     expect(init.headers['X-MeineAufgaben']).toBe('1');
   });
+
+  it('deleteTask überlebt das Entladen der Seite (keepalive)', async () => {
+    // Beim Schließen/Neuladen wird ein wartendes Löschen noch abgeschickt – ohne keepalive
+    // bricht der Browser die Anfrage mit der Seite ab.
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await api.deleteTask(7);
+    expect(fetchMock.mock.calls[0][1].keepalive).toBe(true);
+  });
+
+  it('andere Anfragen ohne keepalive', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await api.updateTask(7, { title: 'X' });
+    expect(fetchMock.mock.calls[0][1].keepalive).toBeUndefined();
+  });
 });

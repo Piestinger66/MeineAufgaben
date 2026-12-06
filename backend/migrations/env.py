@@ -33,6 +33,15 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     engine = make_engine(_database_url())
+    # finally: Auch wenn die Migration scheitert, muss die Datei geschlossen werden – sonst
+    # lässt Windows sie nicht löschen (Befund F4 des Security-Scans).
+    try:
+        _migrate(engine)
+    finally:
+        engine.dispose()
+
+
+def _migrate(engine) -> None:
     with engine.connect() as connection:
         # Fremdschlüssel während der Migration AUS: Ein Tabellen-Neuaufbau (batch) löscht die
         # alte Tabelle per DROP TABLE – mit Fremdschlüsseln würde das ON DELETE CASCADE
@@ -47,7 +56,6 @@ def run_migrations_online() -> None:
             broken = connection.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
             if broken:
                 raise RuntimeError(f"Migration hinterlässt ungültige Verweise: {broken[:5]}")
-    engine.dispose()
 
 
 if context.is_offline_mode():

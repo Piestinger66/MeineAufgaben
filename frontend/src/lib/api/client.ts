@@ -35,13 +35,24 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  if (body === undefined) return send<T>(method, path, { ...APP_HEADERS });
+/** keepalive: Anfrage läuft weiter, auch wenn die Seite gerade entladen wird. */
+export interface RequestOptions {
+  keepalive?: boolean;
+}
+
+export async function request<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+): Promise<T> {
+  if (body === undefined) return send<T>(method, path, { ...APP_HEADERS }, undefined, options);
   return send<T>(
     method,
     path,
     { ...APP_HEADERS, 'Content-Type': 'application/json' },
     JSON.stringify(body),
+    options,
   );
 }
 
@@ -55,10 +66,11 @@ async function send<T>(
   path: string,
   headers: Record<string, string>,
   body?: BodyInit,
+  options: RequestOptions = {},
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, { method, headers, body });
+    response = await fetch(`/api${path}`, { method, headers, body, ...options });
   } catch {
     throw new ApiError(0, 'network', L.errors.network);
   }

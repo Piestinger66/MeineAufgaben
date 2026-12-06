@@ -13,6 +13,7 @@ from meineaufgaben.services import tasks as task_service
 from meineaufgaben.services.backup import (
     START_KEEP,
     backup_file,
+    copy_db_entry,
     create_backup,
     has_start_backup_on,
     list_backups,
@@ -169,3 +170,34 @@ def test_backup_file_rejects_foreign_names(settings, engine, name):
 def test_backup_file_missing(settings):
     with pytest.raises(NotFoundError):
         backup_file(settings.backup_dir, "aufgaben-20261205-120000.zip")
+
+
+def _repack(zip_path, target, compression):
+    """Packt aufgaben.db einer Sicherung mit anderem Verfahren neu."""
+    with zipfile.ZipFile(zip_path) as archive:
+        data = archive.read("aufgaben.db")
+    with zipfile.ZipFile(target, "w", compression=compression) as archive:
+        archive.writestr("aufgaben.db", data)
+    return target
+
+
+@pytest.mark.parametrize("compression", [zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA])
+def test_unusual_compression_is_not_unpacked(settings, engine, compression):
+    """Befund F3 (Security-Scan 2026-12-06): bzip2/LZMA entpackt Python ohne Grenze je Block –
+    eine Zip-Bombe im Sicherungsordner sprengte sonst beim Öffnen des Dialogs den Speicher.
+    Nur die eigenen Verfahren (stored/deflated) werden gelesen."""
+    fill(engine)
+    original = create_backup(settings.db_path, settings.backup_dir)
+    _repack(original, settings.backup_dir / "aufgaben-20261205-120000.zip", compression)
+    original.unlink()
+    [info] = list_backups(settings.backup_dir)
+    assert info.tasks is None
+
+
+def test_copy_stops_at_limit(settings, engine, tmp_path):
+    """Gezählt wird, was wirklich entpackt wird – nicht die Größe laut Archiv."""
+    fill(engine)
+    backup = create_backup(settings.db_path, settings.backup_dir)
+    with zipfile.ZipFile(backup) as archive, pytest.raises(DomainError) as error:
+        copy_db_entry(archive, tmp_path / "out.db", max_bytes=100)
+    assert error.value.code == "backup_too_large"

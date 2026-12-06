@@ -8,7 +8,9 @@ export const createTask = (bucketId: number, title: string): Promise<Task> =>
   request('POST', `/buckets/${bucketId}/tasks`, { title });
 export const updateTask = (id: number, changes: TaskChanges): Promise<Task> =>
   request('PATCH', `/tasks/${id}`, changes);
-export const deleteTask = (id: number): Promise<void> => request('DELETE', `/tasks/${id}`);
+/** keepalive: Das verzögerte Löschen (Rückgängig) wird oft erst beim Schließen abgeschickt. */
+export const deleteTask = (id: number): Promise<void> =>
+  request('DELETE', `/tasks/${id}`, undefined, { keepalive: true });
 /** ids: vollständige neue Reihenfolge des Buckets, auch Aufgaben aus anderen Buckets. */
 export const orderBucket = (bucketId: number, ids: number[]): Promise<Task[]> =>
   request('PUT', `/buckets/${bucketId}/task-order`, { ids });

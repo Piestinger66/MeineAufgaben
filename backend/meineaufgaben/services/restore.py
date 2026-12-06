@@ -27,7 +27,7 @@ from sqlalchemy import Engine
 from meineaufgaben.config import Settings
 from meineaufgaben.db.migrate import known_revisions, upgrade_to_head
 from meineaufgaben.errors import DomainError
-from meineaufgaben.services.backup import DB_ENTRY, create_backup
+from meineaufgaben.services.backup import DB_ENTRY, copy_db_entry, create_backup
 
 # Obergrenze für die entpackte Größe aller Einträge (Schutz vor „Zip-Bomben“). Eine echte
 # Sicherung ist wenige MB groß.
@@ -74,8 +74,10 @@ def _check_database(db_path: Path) -> None:
                 row[0]
                 for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
             }
+            # Nur Tabellen und Indizes sind erlaubt. lower(): SQLite lädt Objekte auch mit
+            # großgeschriebenem type (Befund F1 des Security-Scans).
             foreign_code = connection.execute(
-                "SELECT 1 FROM sqlite_master WHERE type IN ('trigger', 'view') LIMIT 1"
+                "SELECT 1 FROM sqlite_master WHERE lower(type) NOT IN ('table', 'index') LIMIT 1"
             ).fetchone()
         finally:
             connection.close()
@@ -102,8 +104,7 @@ def prepare_restore(zip_path: Path, work_dir: Path) -> Path:
     db_path = work_dir / DB_ENTRY  # fester Name, unabhängig vom Inhalt des Archivs
     with archive:
         _check_archive(archive)
-        with archive.open(DB_ENTRY) as source, open(db_path, "wb") as destination:
-            shutil.copyfileobj(source, destination)
+        copy_db_entry(archive, db_path, MAX_UNPACKED_BYTES)
     _check_database(db_path)
     return db_path
 
@@ -126,7 +127,8 @@ def _objects(connection: sqlite3.Connection) -> set[tuple[str, str, str]]:
     """Alle Schema-Objekte (Art, Name, Tabelle) ohne SQLites eigene."""
     return set(
         connection.execute(
-            "SELECT type, name, tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"
+            r"SELECT type, name, tbl_name FROM sqlite_master"
+            r" WHERE name NOT LIKE 'sqlite\_%' ESCAPE '\'"
         ).fetchall()
     )
 
@@ -142,8 +144,10 @@ def _columns(connection: sqlite3.Connection, tables: list[str]) -> dict[str, set
 
 
 def _check_schema(db_path: Path, engine: Engine) -> None:
-    """Die migrierte Kopie muss genau dieselbe Struktur haben wie die laufende Datenbank –
-    die Backup-API kopiert das Schema 1:1 mit. Erst die Objektlisten vergleichen, erst bei
+    """Die migrierte Kopie muss dieselben Tabellen, Spalten und Objekte haben wie die laufende
+    Datenbank – sonst passen ihre Zeilen nicht. Das Schema selbst wird nicht übernommen
+    (siehe _rebuild); diese Prüfung sorgt für eine klare Meldung statt eines Kopierfehlers.
+    Erst die Objektlisten vergleichen, erst bei
     Gleichheit die Spalten lesen: So gelangen nur eigene, bekannte Tabellennamen in ein PRAGMA."""
     backup = _read_only(db_path)
     live = engine.raw_connection()
@@ -157,6 +161,47 @@ def _check_schema(db_path: Path, engine: Engine) -> None:
     finally:
         backup.close()
         live.close()
+
+
+def _rebuild(source: Path, target: Path) -> None:
+    """Legt target frisch per Migration an und kopiert nur die **Zeilen** der eigenen Tabellen
+    aus source hinein. Vom fremden Schema kommt nichts mit – weder Indizes noch CHECKs,
+    Fremdschlüssel-Aktionen oder Collations (Befund F2 des Security-Scans).
+    Tabellen- und Spaltennamen stammen aus der frischen Datenbank, nie aus der Sicherung."""
+    upgrade_to_head(f"sqlite:///{target.as_posix()}")
+    connection = sqlite3.connect(target.resolve().as_uri(), uri=True)
+    try:
+        connection.execute("PRAGMA trusted_schema=OFF")
+        connection.execute("PRAGMA foreign_keys=OFF")  # Reihenfolge egal, Prüfung am Ende
+        connection.execute("ATTACH DATABASE ? AS fremd", (f"{source.resolve().as_uri()}?mode=ro",))
+        tables = [
+            row[0]
+            for row in connection.execute(
+                r"SELECT name FROM main.sqlite_master WHERE type = 'table'"
+                r" AND name NOT LIKE 'sqlite\_%' ESCAPE '\' AND name != 'alembic_version'"
+            )
+        ]
+        with connection:  # eine Transaktion: ganz oder gar nicht
+            for table in tables:
+                columns = ", ".join(
+                    f'"{row[1]}"'
+                    for row in connection.execute(f'PRAGMA main.table_xinfo("{table}")')
+                    if row[6] == 0  # keine berechneten/versteckten Spalten
+                )
+                connection.execute(
+                    f'INSERT INTO main."{table}" ({columns}) SELECT {columns} FROM fremd."{table}"'
+                )
+        connection.execute("DETACH DATABASE fremd")
+        if connection.execute("PRAGMA foreign_key_check").fetchone():
+            raise DomainError(
+                "invalid_backup", "Die Sicherung enthält ungültige Verweise zwischen den Daten."
+            )
+    except sqlite3.Error as exc:
+        raise DomainError(
+            "invalid_backup", "Die Daten der Sicherung passen nicht zu dieser Programmversion."
+        ) from exc
+    finally:
+        connection.close()
 
 
 def _copy_into_live_database(source: Path, engine: Engine) -> None:
@@ -182,10 +227,12 @@ def restore_backup(engine: Engine, settings: Settings, zip_path: Path) -> str:
         _check_revision(db_path)
         upgrade_to_head(f"sqlite:///{db_path.as_posix()}")
         _check_schema(db_path, engine)
+        clean_path = work_dir / "neu.db"
+        _rebuild(db_path, clean_path)
 
         safety = create_backup(settings.db_path, settings.backup_dir, reason="vor-wiederherstellen")
         try:
-            _copy_into_live_database(db_path, engine)
+            _copy_into_live_database(clean_path, engine)
         except sqlite3.Error as exc:
             raise DomainError(
                 "restore_failed",

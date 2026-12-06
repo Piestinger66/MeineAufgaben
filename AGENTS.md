@@ -73,6 +73,10 @@ cd frontend; npm test; npm run check
   `prettier`** laufen lassen.
 - Neue Funktionen testgetrieben: erst ein fehlschlagender Test, dann der Code.
 - Dieselben Prüfungen laufen auf GitHub bei jedem Push (`.github/workflows/tests.yml`, Windows).
+- **Version** steht an drei Stellen: `backend/pyproject.toml`, `backend/meineaufgaben/__init__.py`
+  und `frontend/package.json`. Immer alle drei gemeinsam ändern (`tests/test_version.py` prüft
+  das), danach `uv lock` und `npm install --package-lock-only`.
+- Änderungen für Nutzer in `CHANGELOG.md` eintragen (Abschnitt `[Unreleased]` bzw. neue Version).
 
 ## Daten des Nutzers – unbedingt beachten
 

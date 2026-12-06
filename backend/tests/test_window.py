@@ -1,6 +1,15 @@
 """Programmfenster: eigene Identität in der Taskleiste (ohne echtes Fenster testbar)."""
 
-from meineaufgaben.window import APP_USER_MODEL_ID, set_app_user_model_id
+import threading
+import time
+from pathlib import Path
+
+from meineaufgaben.window import (
+    APP_USER_MODEL_ID,
+    FLUSH_HOOK,
+    flush_before_close,
+    set_app_user_model_id,
+)
 
 
 class FakeShell32:
@@ -149,3 +158,62 @@ def test_bring_to_front_without_windows_or_handle():
 
     assert bring_to_front(None, 42) is False
     assert bring_to_front(FakeUser32(), 0) is False
+
+
+# --- Vor dem Schließen: wartendes Löschen abschicken ------------------------------------
+# pywebview ruft den closing-Haken im Fenster-Thread auf; evaluate_js dort würde hängen.
+# Daher: erstes Schließen abbrechen, im Hintergrund abschicken, dann selbst schließen.
+
+
+class ClosingWindow:
+    def __init__(self, answer=True, error=None):
+        self.answer = answer  # True: Promise löst auf (Callback), False: keine Antwort
+        self.error = error
+        self.scripts: list[str] = []
+        self.destroyed = threading.Event()
+
+    def evaluate_js(self, script, callback=None):
+        self.scripts.append(script)
+        if self.error:
+            raise self.error
+        if self.answer:
+            callback(None)
+
+    def destroy(self):
+        self.destroyed.set()
+
+
+def test_first_close_is_cancelled_flushes_then_closes():
+    window = ClosingWindow()
+    on_closing = flush_before_close(window, timeout=5)
+    assert on_closing() is False  # pywebview: False bricht das Schließen ab
+    assert window.destroyed.wait(5)
+    assert FLUSH_HOOK in window.scripts[0]
+    assert on_closing() is None  # zweites Schließen (aus destroy) geht durch
+
+
+def test_repeated_close_while_flushing_flushes_once():
+    window = ClosingWindow()
+    window.destroy = lambda: None  # Schließen "hängt" noch
+    on_closing = flush_before_close(window, timeout=5)
+    on_closing()
+    on_closing()
+    time.sleep(0.2)
+    assert len(window.scripts) == 1
+
+
+def test_javascript_error_does_not_prevent_closing():
+    window = ClosingWindow(error=RuntimeError("Seite kaputt"))
+    flush_before_close(window, timeout=5)()
+    assert window.destroyed.wait(5)
+
+
+def test_no_answer_closes_after_timeout():
+    window = ClosingWindow(answer=False)
+    flush_before_close(window, timeout=0.1)()
+    assert window.destroyed.wait(5)
+
+
+def test_hook_name_matches_frontend():
+    leave = Path(__file__).parents[2] / "frontend" / "src" / "lib" / "leave.ts"
+    assert f"FLUSH_HOOK = '{FLUSH_HOOK}'" in leave.read_text(encoding="utf-8")

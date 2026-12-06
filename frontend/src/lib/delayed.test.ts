@@ -48,4 +48,12 @@ describe('DelayedAction', () => {
     vi.advanceTimersByTime(5000);
     expect(run).toHaveBeenCalledOnce();
   });
+
+  it('flush gibt das Ergebnis der Aktion zurück (z. B. das Promise des Löschens)', () => {
+    const action = new DelayedAction(5000);
+    const done = Promise.resolve('gelöscht');
+    action.schedule(() => done);
+    expect(action.flush()).toBe(done);
+    expect(action.flush()).toBeUndefined();
+  });
 });

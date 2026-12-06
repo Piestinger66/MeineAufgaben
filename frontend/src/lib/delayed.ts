@@ -4,7 +4,7 @@
 export class DelayedAction {
   private readonly ms: number;
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private pending: (() => void) | null = null;
+  private pending: (() => unknown) | null = null;
 
   constructor(ms: number) {
     this.ms = ms;
@@ -14,17 +14,17 @@ export class DelayedAction {
     return this.pending !== null;
   }
 
-  schedule(run: () => void): void {
+  schedule(run: () => unknown): void {
     this.flush();
     this.pending = run;
     this.timer = setTimeout(() => this.flush(), this.ms);
   }
 
-  /** Wartende Aktion sofort ausführen. */
-  flush(): void {
+  /** Wartende Aktion sofort ausführen; gibt ihr Ergebnis zurück (undefined, wenn keine wartet). */
+  flush(): unknown {
     const run = this.pending;
     this.clear();
-    run?.();
+    return run?.();
   }
 
   cancel(): void {

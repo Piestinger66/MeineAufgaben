@@ -1,6 +1,6 @@
 [project]
 name = "meineaufgaben"
-version = "0.1.0"
+version = "1.0.0"
 description = "Lokale Aufgabenverwaltung nach dem Vorbild von Microsoft Planner"
 requires-python = ">=3.12"
 license = "MIT"

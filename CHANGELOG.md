@@ -1,0 +1,74 @@
+# Änderungen
+
+Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
+[Semantic Versioning](https://semver.org/lang/de/).
+
+## [Unreleased]
+
+## [1.0.0] – 2026-12-06
+
+Erste Version. MeineAufgaben verwaltet Aufgaben in Plänen und Buckets nach dem Vorbild von
+Microsoft Planner. Es läuft komplett auf dem eigenen PC: keine Cloud, kein Benutzerkonto.
+
+### Neu
+
+- **Programmfenster** mit Desktop-Verknüpfung. Ein Doppelklick startet das Programm. Ein
+  zweiter Doppelklick holt das offene Fenster nach vorne, statt das Programm noch einmal zu
+  starten.
+- **Pläne:** anlegen, umbenennen, einfärben, archivieren und wiederherstellen, löschen. Der
+  zuletzt geöffnete Plan ist beim nächsten Start wieder da, sein Name steht im Fenstertitel.
+- **Buckets** als Spalten: anlegen, umbenennen, nach links oder rechts verschieben, löschen.
+- **Bezeichnungen:** farbige Schlagworte je Plan, mit Farben, die hell und dunkel gut lesbar
+  sind.
+- **Aufgaben:**
+  - Karten mit Priorität, Fortschritt, Fälligkeit (überfällig rot, heute hervorgehoben) und
+    Stand der Checkliste
+  - Detailbereich, der sich selbst speichert: Titel, Notizen, Bucket, Fortschritt,
+    Priorität, Beginn und Fälligkeit, Bezeichnungen
+  - Checkliste mit bis zu 20 Einträgen
+  - Abhaken, erledigte Aufgaben einklappen
+  - Löschen mit 5 Sekunden „Rückgängig“
+- **Verschieben** von Aufgaben mit der Maus und mit der Tastatur, innerhalb eines Buckets und
+  zwischen Buckets.
+- **Ansicht Liste:** alle Aufgaben eines Plans als Tabelle, nach jeder Spalte sortierbar.
+- **Filter:** nach Fälligkeit, Priorität, Fortschritt und Bezeichnungen.
+- **Suche** in Titel und Notizen. Ansicht, Filter und Sortierung merkt sich das Programm je
+  Plan.
+- **Tastenkürzel:** **N** für eine neue Aufgabe, **/** für die Suche.
+- **Darstellung** hell, dunkel oder wie Windows.
+- **Sicherungen:**
+  - automatisch beim Start, einmal am Tag (die neuesten 14 bleiben)
+  - automatisch vor jedem Umbau der Datenbank durch ein Update
+  - von Hand
+  - Wiederherstellen aus der Liste oder aus einer Datei; der jetzige Stand wird vorher
+    gesichert
+- **Anleitung** in [docs/anleitung.md](docs/anleitung.md).
+
+### Behoben
+
+- Wurde das Programm innerhalb der 5 Sekunden nach dem Löschen einer Aufgabe geschlossen oder
+  neu geladen, war die Aufgabe beim nächsten Start wieder da. Jetzt wird sie auch dann
+  gelöscht.
+
+### Sicherheit
+
+- Das Programm ist nur auf diesem PC erreichbar. Fremde Webseiten und andere Programme
+  kommen nicht an die Daten: Sitzungsgeheimnis je Start, Pflicht-Header, feste Liste
+  erlaubter Herkünfte, Schutzregeln gegen eingeschleusten Code.
+- Sicherungen aus fremder Quelle werden vor dem Wiederherstellen streng geprüft.
+- Security-Scan des ganzen Projekts vor der Veröffentlichung, vier Befunde (einer mittel,
+  drei niedrig), alle behoben:
+  - Die Prüfung von Sicherungen auf fremden Code hängt nicht mehr von der Groß- und
+    Kleinschreibung ab.
+  - Beim Wiederherstellen übernimmt das Programm nur noch die Daten. Den Aufbau der Datenbank
+    legt es selbst frisch an.
+  - Sicherungsdateien werden nur noch mit Größenbegrenzung entpackt.
+  - Nach einer fehlgeschlagenen Migration bleiben keine Arbeitsdateien mehr liegen.
+- Die verwendeten Pakete haben keine bekannten Lücken. Dependabot meldet neue Lücken und
+  schlägt Updates vor.
+
+Einzelheiten: [docs/sicherheit.md](docs/sicherheit.md).
+
+[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.0.0

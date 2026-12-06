@@ -13,6 +13,7 @@ am Fenster (pywebview setzt `icon` unter WinForms tatsächlich, obwohl die Doku 
 """
 
 import ctypes
+import logging
 import os
 import socket
 import sys
@@ -31,6 +32,13 @@ from meineaufgaben.instance import (
 )
 from meineaufgaben.main import create_app
 from meineaufgaben.security import new_session_token, session_url
+
+logger = logging.getLogger(__name__)
+
+# Haken im Frontend (frontend/src/lib/leave.ts): schickt ein wartendes Löschen ab.
+FLUSH_HOOK = "__meineaufgabenFlush"
+FLUSH_SCRIPT = f"Promise.resolve(window.{FLUSH_HOOK}?.())"
+FLUSH_TIMEOUT = 3.0
 
 
 def free_port() -> int:
@@ -196,6 +204,42 @@ def title_setter(window) -> Callable[[str], None]:
     return set_title
 
 
+def flush_before_close(window, timeout: float = FLUSH_TIMEOUT) -> Callable[[], bool | None]:
+    """Haken für window.events.closing: Ein Löschen in der Rückgängig-Frist wartet nur im
+    Frontend – mit dem Fenster endet auch der Server, das Löschen ginge verloren.
+
+    pywebview ruft den Haken im Fenster-Thread auf; evaluate_js dort wartet auf denselben
+    Thread und hängt. Daher: erstes Schließen abbrechen (False), im Hintergrund den Haken
+    des Frontends aufrufen und auf sein Promise warten (höchstens timeout), dann das Fenster
+    selbst schließen. Das zweite Schließen (aus destroy) geht durch. Fehler oder keine
+    Antwort halten das Schließen nie auf."""
+    flushed = threading.Event()
+    started = threading.Lock()
+
+    def ask_frontend(done: threading.Event) -> None:
+        try:
+            window.evaluate_js(FLUSH_SCRIPT, lambda _result: done.set())
+        except Exception:
+            logger.exception("Wartendes Löschen vor dem Schließen fehlgeschlagen")
+            done.set()
+
+    def flush_then_close() -> None:
+        done = threading.Event()
+        threading.Thread(target=ask_frontend, args=(done,), daemon=True).start()
+        done.wait(timeout)
+        flushed.set()
+        window.destroy()
+
+    def on_closing() -> bool | None:
+        if flushed.is_set():
+            return None
+        if started.acquire(blocking=False):
+            threading.Thread(target=flush_then_close, daemon=True).start()
+        return False
+
+    return on_closing
+
+
 def run_window() -> None:
     """Server + Fenster; blockiert, bis das Fenster geschlossen wird. Die Sperre gegen
     doppelten Start muss der Aufrufer halten (main bzw. launcher.main)."""
@@ -224,6 +268,7 @@ def run_window() -> None:
         time.sleep(0.05)
 
     set_app_user_model_id(_windows_shell32())
+    window.events.closing += flush_before_close(window)
     # blockiert, bis das Fenster geschlossen wird; front_when_shown läuft daneben im Thread
     webview.start(front_when_shown, (window,), icon=str(ICON_PATH))
     server.should_exit = True

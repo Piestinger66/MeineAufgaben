@@ -21,6 +21,7 @@
   import * as settingsApi from './lib/api/settings';
   import * as taskApi from './lib/api/tasks';
   import { DelayedAction } from './lib/delayed';
+  import { flushOnLeave } from './lib/leave';
   import { L } from './lib/labels.de';
   import { moveBucket, pickStartPlan } from './lib/plans';
   import { shortcutFor } from './lib/shortcuts';
@@ -147,7 +148,12 @@
     });
     // Über Mitternacht: „überfällig“ und „heute fällig“ aktuell halten.
     const timer = setInterval(() => (today = todayIso()), 60_000);
-    return () => clearInterval(timer);
+    // Wartendes Löschen nicht verlieren, wenn Seite oder Programmfenster zugehen.
+    const stopFlush = flushOnLeave(deletion, window);
+    return () => {
+      clearInterval(timer);
+      stopFlush();
+    };
   });
 
   // --- Pläne ---------------------------------------------------------------------------
@@ -295,11 +301,11 @@
     undoMessage = L.taskDeleted(task.title);
   }
 
-  function finishDelete(task: Task) {
+  function finishDelete(task: Task): Promise<void> {
     hiddenTaskId = null;
     undoMessage = null;
     tasks = tasks.filter((t) => t.id !== task.id);
-    attempt(() => orReload(() => taskApi.deleteTask(task.id)));
+    return attempt(() => orReload(() => taskApi.deleteTask(task.id)));
   }
 
   function undoDelete() {

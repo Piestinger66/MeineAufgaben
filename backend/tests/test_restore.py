@@ -4,6 +4,7 @@ import sqlite3
 import zipfile
 
 import pytest
+from alembic.util import CommandError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -122,12 +123,90 @@ def test_damaged_database(settings, engine, tmp_path):
     assert_rejected("invalid_backup", engine, settings, path)
 
 
+def _schema_sql(engine):
+    with engine.connect() as connection:
+        return sorted(
+            connection.exec_driver_sql("SELECT type, name, sql FROM sqlite_master").fetchall(),
+            key=lambda row: (row[0], row[1]),
+        )
+
+
+def test_foreign_index_definition_does_not_reach_live_db(settings, engine, backup_with):
+    """Befund F2 (Security-Scan 2026-12-06): Gleicher Name, andere Definition – ein UNIQUE-Index
+    unter dem Namen eines eigenen Index. Übernommen werden nur Zeilen, nie das fremde Schema."""
+    before = _schema_sql(engine)
+    zip_path = backup_with(
+        "DROP INDEX ix_task_plan_id; CREATE UNIQUE INDEX ix_task_plan_id ON task(plan_id);"
+    )
+    restore_backup(engine, settings, zip_path)
+    assert _schema_sql(engine) == before
+    fill(engine)  # zwei Aufgaben im selben Plan – mit dem fremden Index unmöglich
+    assert task_count(engine) == 2
+
+
+def test_restored_rows_arrive(settings, engine):
+    fill(engine, "Haushalt", 3)
+    saved = create_backup(settings.db_path, settings.backup_dir)
+    fill(engine, "Garten", 1)
+    restore_backup(engine, settings, saved)
+    assert plan_names(engine) == ["Haushalt"]
+    assert task_count(engine) == 3
+
+
+def test_bzip2_backup_is_rejected(settings, engine, backup_with, tmp_path):
+    """Befund F3: bzip2 wird ohne Grenze entpackt – nur stored/deflated annehmen."""
+    with zipfile.ZipFile(backup_with()) as archive:
+        data = archive.read("aufgaben.db")
+    path = tmp_path / "bz2.zip"
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_BZIP2) as archive:
+        archive.writestr("aufgaben.db", data)
+    assert_rejected("invalid_backup", engine, settings, path)
+
+
 def test_trigger_is_rejected_before_migration(settings, engine, backup_with):
     fill(engine)
     zip_path = backup_with("CREATE TRIGGER t AFTER UPDATE ON task BEGIN DELETE FROM plan; END;")
     error = assert_rejected("invalid_backup", engine, settings, zip_path)
     assert "Struktur" in error.message
     assert task_count(engine) == 2
+
+
+@pytest.mark.parametrize(
+    ("create", "name", "kind"),
+    [
+        (
+            "CREATE TRIGGER {n} AFTER INSERT ON task BEGIN DELETE FROM plan; END;",
+            "sqliteXw",
+            "TRIGGER",
+        ),
+        ("CREATE VIEW {n} AS SELECT * FROM task;", "sqliteXv", "VIEW"),
+    ],
+)
+def test_foreign_code_with_uppercase_type_is_rejected(
+    settings, engine, backup_with, create, name, kind
+):
+    """Befund F1 (Security-Scan 2026-12-06): SQLite lädt Objekte auch mit großgeschriebenem
+    type in sqlite_master; die Sperre darf das nicht übersehen (auch nicht bei Namen „sqlite…“)."""
+    fill(engine)
+    zip_path = backup_with(
+        create.format(n=name)
+        + "PRAGMA writable_schema=ON;"
+        + f"UPDATE sqlite_master SET type='{kind}' WHERE name='{name}';"
+    )
+    assert_rejected("invalid_backup", engine, settings, zip_path)
+    assert task_count(engine) == 2
+
+
+def test_failed_migration_leaves_no_work_dir(settings, engine, backup_with):
+    """Befund F4 (Security-Scan 2026-12-06): Scheitert die Migration der Sicherung, muss ihre
+    Datenbankverbindung trotzdem geschlossen werden – sonst bleibt unter Windows die
+    entpackte Kopie in data/restore-* liegen."""
+    fill(engine)
+    zip_path = backup_with("INSERT INTO alembic_version VALUES ('ffffffffffff');")
+    with pytest.raises(CommandError):  # Alembic kennt die zweite Revision nicht
+        restore_backup(engine, settings, zip_path)
+    assert task_count(engine) == 2
+    assert not list(settings.data_dir.glob("restore-*"))
 
 
 def test_view_is_rejected(settings, engine, backup_with):

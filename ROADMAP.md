@@ -3,7 +3,7 @@
 Entwurf: [docs/design.md](docs/design.md). Jeder Plan liefert für sich lauffähige, getestete
 Software und liegt unter `docs/plans/`. ✓ = erledigt.
 
-## MVP (v1.0)
+## MVP (v1.0) ✓ erledigt
 
 | Plan | Inhalt | Ergebnis |
 |---|---|---|
@@ -12,7 +12,7 @@ Software und liegt unter `docs/plans/`. ✓ = erledigt.
 | 3 – Aufgaben und Board ✓ | Aufgaben-API, Karten, Seitenpanel mit Autospeichern, Checkliste, Bezeichnungen zuordnen, Drag & Drop (Bibliothek vorher vorlegen), Abhaken, erledigte einklappen, Löschen mit Rückgängig | Planner-Board voll nutzbar |
 | 4 – Liste, Filter, Suche, Einstellungen ✓ | Ansicht Liste, Filter (Fälligkeit, Priorität, Bezeichnung, Fortschritt), Suche, Tastenkürzel, Einstellungen serverseitig (Hell/Dunkel/Wie Windows, Filter je Plan) | Alle MVP-Ansichten |
 | 5 – Sicherungen und Beispielplan ✓ | Automatische Sicherung beim Start und vor Migrationen, Sicherungen verwalten, Wiederherstellen mit Prüfkette (Trigger/Views ablehnen, Schema vergleichen), Beispielplan für Tests | Daten sind geschützt |
-| 6 – Release | Benutzeranleitung vervollständigen, Security-Scan, Befunde beheben, Version 1.0 | v1.0 |
+| 6 – Release ✓ | Benutzeranleitung vervollständigen, Security-Scan, Befunde beheben, Version 1.0 | v1.0 |
 
 **Wichtig:** Seit Plan 5 sichert das Programm vor jeder Migration automatisch (`vor-update`).
 

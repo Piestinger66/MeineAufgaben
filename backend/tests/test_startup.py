@@ -29,6 +29,23 @@ def test_new_folder_gets_database_but_no_backup(settings):
     assert reasons(settings) == []
 
 
+def test_leftover_work_files_are_removed(settings):
+    """Befund F4: Reste eines abgebrochenen Wiederherstellens/Uploads räumt der Start auf –
+    aber nur Namen nach dem eigenen Muster."""
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    work = settings.data_dir / "restore-0a1b2c3d"
+    work.mkdir()
+    (work / "aufgaben.db").write_bytes(b"x")
+    upload = settings.data_dir / "upload-0a1b2c3d.zip"
+    upload.write_bytes(b"x")
+    foreign = settings.data_dir / "restore-notizen"
+    foreign.mkdir()
+    startup.prepare_database(settings, now=NOW)
+    assert not work.exists()
+    assert not upload.exists()
+    assert foreign.exists()
+
+
 def test_existing_database_gets_start_backup(existing):
     startup.prepare_database(existing, now=NOW)
     assert [b.name for b in list_backups(existing.backup_dir)] == [

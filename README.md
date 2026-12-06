@@ -6,8 +6,8 @@ MeineAufgaben verwaltet Aufgaben in Plänen und Buckets, nach dem Vorbild von Mi
 Es läuft **komplett auf deinem eigenen Rechner**: keine Cloud, kein Benutzerkonto, deine Daten
 bleiben im Ordner `data/`.
 
-> Stand: in Entwicklung (Plan 1 „Fundament“). Was als Nächstes kommt, steht in der
-> [Roadmap](ROADMAP.md).
+> **Version 1.0.** Was sich geändert hat, steht im [CHANGELOG](CHANGELOG.md), was als
+> Nächstes kommt, in der [Roadmap](ROADMAP.md).
 
 ## Schnellstart (Windows 10/11)
 
@@ -33,6 +33,24 @@ uv run meineaufgaben-verknuepfung
 
 Auf dem Desktop liegt jetzt **MeineAufgaben**. Ein Doppelklick öffnet das Programmfenster.
 
-Wie das Programm bedient wird, steht in der [Anleitung](docs/anleitung.md). Hinweise für
+## Aktualisieren
+
+Im Projektordner:
+
+```powershell
+git pull
+```
+
+Danach wie gewohnt per Doppelklick starten. Das Programm baut die Oberfläche bei Bedarf neu
+und sichert die Daten automatisch, bevor es die Datenbank umbaut.
+
+## Weitere Dokumente
+
+Wie das Programm bedient wird, steht in der [Anleitung](docs/anleitung.md), wie es deine Daten
+schützt, in [docs/sicherheit.md](docs/sicherheit.md). Hinweise für
 Entwicklung und KI-Werkzeuge stehen in [AGENTS.md](AGENTS.md), die Entscheidungen hinter dem
 Aufbau in [docs/design.md](docs/design.md).
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).

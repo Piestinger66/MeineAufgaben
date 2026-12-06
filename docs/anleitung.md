@@ -1,6 +1,6 @@
 # MeineAufgaben – Anleitung
 
-Diese Anleitung wächst mit jeder neuen Funktion.
+Diese Anleitung beschreibt Version 1.0.
 
 ## Starten
 
@@ -10,8 +10,10 @@ Aktualisierung baut das Programm zuerst die Oberfläche, das kann einige Sekunde
 Das Programm läuft immer nur einmal gleichzeitig. Ein zweiter Doppelklick holt das offene
 Fenster nach vorne.
 
-Geht das Fenster nicht auf, erscheint eine Meldung. Die Einzelheiten stehen in
-`data\logs\start.log`.
+Welche Version läuft, steht unten in der Seitenleiste („Version …“).
+
+Geht das Fenster nicht auf, erscheint eine Meldung, siehe [Wenn das Programm nicht
+startet](#wenn-das-programm-nicht-startet).
 
 ## Pläne
 
@@ -27,7 +29,7 @@ Das kleine Dreieck neben dem Plannamen öffnet das **Planmenü**:
 - **Farbe**: der Punkt vor dem Plan in Seitenleiste und Kopfzeile nimmt die Farbe an.
 - **Archivieren**: der Plan wandert in der Seitenleiste nach unten unter „Archiviert“ und
   bekommt das Kennzeichen „Archiviert“. **Wiederherstellen** im selben Menü holt ihn zurück.
-- **Plan löschen**: löscht den Plan mit allen Buckets und Aufgaben. Vorher kommt eine
+- **Plan löschen**: löscht den Plan mit allen Buckets, Bezeichnungen und Aufgaben. Vorher kommt eine
   Rückfrage. Gelöschte Pläne lassen sich nicht zurückholen.
 
 ## Buckets
@@ -36,7 +38,7 @@ Buckets sind die Spalten eines Plans, zum Beispiel „Zu erledigen“, „In Arb
 auf“. Ein neuer Plan beginnt mit „Zu erledigen“. Mit **+ Bucket hinzufügen** rechts kommt
 eine Spalte dazu.
 
-Das Menü **…** oben an jeder Spalte bietet **Umbenennen**, **Nach links**, **Nach rechts** und
+Das Menü **⋯** oben an jeder Spalte bietet **Umbenennen**, **Nach links**, **Nach rechts** und
 **Bucket löschen**. Beim Löschen verschwinden auch alle Aufgaben darin, deshalb fragt das
 Programm vorher nach.
 
@@ -83,7 +85,8 @@ und das Feld zeigt wieder den gespeicherten Wert. **✕** oder Esc schließt die
 Eintrag. Höchstens 20 Einträge je Aufgabe.
 
 **Löschen:** **Aufgabe löschen** unten in den Details. Die Aufgabe verschwindet sofort, unten
-erscheint für 5 Sekunden **Rückgängig**. Danach ist sie endgültig weg.
+erscheint für 5 Sekunden **Rückgängig**. Danach ist sie endgültig weg. Schließt du das
+Programm vorher, wird sie trotzdem gelöscht.
 
 ## Ansicht Liste
 
@@ -128,6 +131,13 @@ gespeichert.
 
 Alle Daten liegen im Ordner `data` im Programmordner. Es geht nichts ins Internet.
 
+- `data\aufgaben.db` – deine Pläne und Aufgaben
+- `data\backups` – die Sicherungen
+- `data\logs\start.log` – Protokoll des letzten Starts
+
+Den Ordner `data` nicht von Hand ändern, während das Programm läuft. Wie das Programm deine
+Daten schützt, steht in [sicherheit.md](sicherheit.md).
+
 ## Sicherungen
 
 MeineAufgaben sichert deine Daten **automatisch**:
@@ -153,3 +163,28 @@ Jede Sicherung wird vor dem Wiederherstellen geprüft. Beschädigte Dateien, Sic
 neueren Programmversion oder Dateien mit unerwartetem Inhalt lehnt das Programm mit einer Meldung
 ab, deine Daten bleiben dann unverändert. Eine beschädigte Sicherung steht in der Übersicht als
 „beschädigt“ und lässt sich nicht wiederherstellen.
+
+## Aktualisieren
+
+Eine neue Version holst du im Programmordner mit PowerShell:
+
+```powershell
+git pull
+```
+
+Danach wie gewohnt per Doppelklick starten. Das Programm baut die Oberfläche neu, und
+das kann beim ersten Start etwas dauern. Muss die Datenbank umgebaut werden, sichert es
+vorher automatisch (Anlass „Vor Update“). Deine Daten im Ordner `data` bleiben dabei
+unberührt.
+
+## Wenn das Programm nicht startet
+
+- **„MeineAufgaben ist bereits geöffnet“:** Das Programm läuft schon, schau in die
+  Taskleiste. Es kann immer nur einmal gleichzeitig laufen.
+- **Eine andere Fehlermeldung:** Die Einzelheiten stehen in `data\logs\start.log`. Diese
+  Datei hilft bei der Fehlersuche.
+- **„… Node.js (npm) wurde nicht gefunden“:** Node.js fehlt, wird aber nach einem Update zum
+  Neubau der Oberfläche gebraucht. Siehe README, Abschnitt „Werkzeuge installieren“.
+- **Nach einem Update startet es nicht:** Hat die Sicherung vor dem Umbau der Datenbank
+  nicht geklappt, startet das Programm absichtlich nicht. Die Meldung nennt den Grund (zum
+  Beispiel zu wenig Platz auf der Festplatte). Ursache beheben, dann erneut starten.
