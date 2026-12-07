@@ -26,6 +26,18 @@ export const L = {
   archivedPlans: (count: number) => `Archiviert (${count})`,
   noPlanSelected: 'Lege links einen Plan an oder wähle einen aus.',
 
+  myTasks: 'Meine Aufgaben',
+  dueGroups: {
+    overdue: 'Überfällig',
+    today: 'Heute',
+    this_week: 'Diese Woche',
+    later: 'Später',
+    no_date: 'Ohne Datum',
+  },
+  groupWithCount: (name: string, count: number) => `${name} (${count})`,
+  noOpenTasks: 'Keine offenen Aufgaben.',
+  noSearchMatches: 'Keine offene Aufgabe passt zur Suche.',
+
   planMenu: 'Planmenü',
   planName: 'Name des Plans',
   rename: 'Umbenennen',

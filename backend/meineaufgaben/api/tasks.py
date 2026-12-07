@@ -22,6 +22,12 @@ def list_tasks(plan_id: int, session: SessionDep) -> list[TaskOut]:
     return [TaskOut.model_validate(task) for task in task_service.list_tasks(session, plan_id)]
 
 
+@router.get("/my-tasks")
+def list_my_tasks(session: SessionDep) -> list[TaskOut]:
+    """Offene Aufgaben aller aktiven Pläne (Ansicht „Meine Aufgaben“)."""
+    return [TaskOut.model_validate(task) for task in task_service.list_open_tasks(session)]
+
+
 @router.post("/buckets/{bucket_id}/tasks", status_code=201)
 def create_task(bucket_id: int, data: TaskCreate, session: SessionDep) -> TaskOut:
     return TaskOut.model_validate(task_service.create_task(session, bucket_id, data))

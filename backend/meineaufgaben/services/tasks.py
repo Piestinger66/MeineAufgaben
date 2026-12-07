@@ -3,7 +3,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from meineaufgaben.db.models import Label, Progress, Task, utcnow
+from meineaufgaben.db.models import Label, Plan, Progress, Task, utcnow
 from meineaufgaben.domain import limits
 from meineaufgaben.errors import DomainError, NotFoundError
 from meineaufgaben.schemas import TaskCreate, TaskUpdate
@@ -18,6 +18,19 @@ def list_tasks(session: Session, plan_id: int) -> list[Task]:
         .where(Task.plan_id == plan_id)
         .options(selectinload(Task.labels), selectinload(Task.checklist_items))
         .order_by(Task.bucket_id, Task.sort_order, Task.id)
+    )
+    return list(session.scalars(query))
+
+
+def list_open_tasks(session: Session) -> list[Task]:
+    """Offene Aufgaben aller nicht archivierten Pläne – Ansicht „Meine Aufgaben“.
+    Nach Fälligkeit sortiert, ohne Datum zuletzt; die Feinsortierung macht das Frontend."""
+    query = (
+        select(Task)
+        .join(Plan, Task.plan_id == Plan.id)
+        .where(Plan.archived.is_(False), Task.progress != Progress.COMPLETED)
+        .options(selectinload(Task.labels), selectinload(Task.checklist_items))
+        .order_by(Task.due_date.is_(None), Task.due_date, Task.id)
     )
     return list(session.scalars(query))
 

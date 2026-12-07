@@ -16,6 +16,14 @@ describe('API für Einstellungen', () => {
       '/api/settings/plans/4/view',
       DEFAULT_VIEW,
     ],
+    ['getCurrentView', () => api.getCurrentView(), 'GET', '/api/settings/current-view', undefined],
+    [
+      'setCurrentView',
+      () => api.setCurrentView('my_tasks'),
+      'PUT',
+      '/api/settings/current-view',
+      { view: 'my_tasks' },
+    ],
   ] as const)('%s', async (_name, call, method, url, body) => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);

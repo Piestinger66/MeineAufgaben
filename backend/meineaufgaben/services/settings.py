@@ -12,12 +12,13 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from meineaufgaben.db.models import AppSetting, Plan
-from meineaufgaben.schemas import PlanView, Theme, ThemeSetting
+from meineaufgaben.schemas import CurrentView, PlanView, Theme, ThemeSetting, ViewMode
 from meineaufgaben.services.plans import get_plan
 
 CURRENT_PLAN = "current_plan_id"
+CURRENT_VIEW = "current_view"
 THEME = "theme"
-KNOWN_KEYS = frozenset({CURRENT_PLAN, THEME})
+KNOWN_KEYS = frozenset({CURRENT_PLAN, CURRENT_VIEW, THEME})
 PLAN_VIEW_PREFIX = "plan_view:"
 
 
@@ -63,10 +64,25 @@ def current_plan(session: Session) -> Plan | None:
 
 
 def set_current_plan(session: Session, plan_id: int | None) -> Plan | None:
-    """Merkt den geöffneten Plan. Unbekannte ID: NotFoundError, nichts wird geändert."""
+    """Merkt den geöffneten Plan (und damit die Ansicht „plan“). Unbekannte ID:
+    NotFoundError, nichts wird geändert."""
     plan = None if plan_id is None else get_plan(session, plan_id)
     _write(session, CURRENT_PLAN, plan_id)
+    _write(session, CURRENT_VIEW, "plan")
     return plan
+
+
+def current_view(session: Session) -> ViewMode:
+    """Zuletzt offene Ansicht; ohne (gültigen) gespeicherten Wert „plan“."""
+    try:
+        return CurrentView(view=_read(session, CURRENT_VIEW)).view
+    except ValidationError:
+        return "plan"
+
+
+def set_current_view(session: Session, view: ViewMode) -> ViewMode:
+    _write(session, CURRENT_VIEW, view)
+    return view
 
 
 def theme(session: Session) -> Theme:

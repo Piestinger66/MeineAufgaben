@@ -10,6 +10,7 @@
   import ConfirmDialog from './components/ConfirmDialog.svelte';
   import FilterNotice from './components/FilterNotice.svelte';
   import LabelDialog from './components/LabelDialog.svelte';
+  import MyTasks from './components/MyTasks.svelte';
   import PlanHeader from './components/PlanHeader.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import TaskList from './components/TaskList.svelte';
@@ -20,9 +21,9 @@
   import * as api from './lib/api/plans';
   import * as settingsApi from './lib/api/settings';
   import * as taskApi from './lib/api/tasks';
-  import { DelayedAction } from './lib/delayed';
   import { flushOnLeave } from './lib/leave';
   import { L } from './lib/labels.de';
+  import { PendingDelete } from './lib/pendingDelete.svelte';
   import { moveBucket, pickStartPlan } from './lib/plans';
   import { shortcutFor } from './lib/shortcuts';
   import { applyBucketOrder, orderWithTaskOnTop, todayIso, toggleCompleted } from './lib/tasks';
@@ -40,6 +41,7 @@
     TaskChanges,
     TaskFilter,
     Theme,
+    ViewMode,
   } from './lib/types';
 
   interface Confirmation {
@@ -62,6 +64,10 @@
   let addRequest = $state(0);
   let toolbar = $state<ReturnType<typeof Toolbar>>();
 
+  // Was im Hauptbereich steht: ein Plan oder die plan-übergreifende Ansicht „Meine Aufgaben“.
+  let mode = $state<ViewMode>('plan');
+  let myTasks = $state<ReturnType<typeof MyTasks>>();
+
   let version = $state<string | null>(null);
   let plans = $state<PlanSummary[]>([]);
   let plan = $state<PlanDetail | null>(null);
@@ -79,10 +85,9 @@
   const openTask = $derived(tasks.find((t) => t.id === openTaskId) ?? null);
 
   // Löschen mit Rückgängig: Die Aufgabe ist sofort ausgeblendet, gelöscht wird erst nach UNDO_MS.
-  const deletion = new DelayedAction(UNDO_MS);
-  let hiddenTaskId = $state<number | null>(null);
-  let undoMessage = $state<string | null>(null);
-  const visibleTasks = $derived(tasks.filter((t) => t.id !== hiddenTaskId));
+  // Ein Baustein für alle Ansichten – es wartet im ganzen Programm höchstens eine Löschung.
+  const deletion = new PendingDelete(UNDO_MS);
+  const visibleTasks = $derived(tasks.filter((t) => t.id !== deletion.hiddenId));
 
   const filter = $derived(plan ? activeFilter(planView.filter, plan.labels) : planView.filter);
   const filtering = $derived(isFiltering(filter, query));
@@ -106,7 +111,10 @@
   }
 
   async function openPlan(id: number | null) {
-    deletion.flush(); // ein wartendes Löschen gehört zum bisherigen Plan
+    // Ein wartendes Löschen erst abschließen: Kommt es aus „Meine Aufgaben“, kann die Aufgabe
+    // zu dem Plan gehören, der gleich geladen wird – sonst stünde sie dort noch als Karte.
+    await deletion.flush();
+    mode = 'plan';
     openTaskId = null;
     query = '';
     keep = [];
@@ -127,6 +135,14 @@
     await api.setCurrentPlan(id);
   }
 
+  async function openMyTasks() {
+    await deletion.flush(); // wie bei openPlan: erst löschen, dann die Liste laden
+    openTaskId = null;
+    mode = 'my_tasks';
+    // setCurrentPlan merkt beim Öffnen eines Plans die Ansicht „plan“ mit (Server).
+    await settingsApi.setCurrentView('my_tasks');
+  }
+
   async function reloadPlan() {
     if (plan) plan = await api.getPlan(plan.id);
   }
@@ -137,14 +153,16 @@
 
   onMount(() => {
     attempt(async () => {
-      const [info, list, current] = await Promise.all([
+      const [info, list, current, view] = await Promise.all([
         getInfo(),
         api.listPlans(),
         api.getCurrentPlan(),
+        settingsApi.getCurrentView(),
       ]);
       version = info.version;
       plans = list;
-      await openPlan(pickStartPlan(list, current.plan_id));
+      if (view.view === 'my_tasks') await openMyTasks();
+      else await openPlan(pickStartPlan(list, current.plan_id));
     });
     // Über Mitternacht: „überfällig“ und „heute fällig“ aktuell halten.
     const timer = setInterval(() => (today = todayIso()), 60_000);
@@ -275,7 +293,7 @@
     attempt(() =>
       orReload(async () => {
         // Eine ausgeblendete (gleich gelöschte) Aufgabe gehört für den Server noch dazu.
-        const hidden = tasks.find((t) => t.id === hiddenTaskId && t.bucket_id === bucketId);
+        const hidden = tasks.find((t) => t.id === deletion.hiddenId && t.bucket_id === bucketId);
         const order = hidden && !ids.includes(hidden.id) ? [...ids, hidden.id] : ids;
         tasks = applyBucketOrder(tasks, bucketId, order); // sofort sichtbar
         await taskApi.orderBucket(bucketId, order);
@@ -296,22 +314,13 @@
 
   function deleteTask(task: Task) {
     openTaskId = null;
-    deletion.schedule(() => finishDelete(task)); // führt ein noch wartendes Löschen vorher aus
-    hiddenTaskId = task.id;
-    undoMessage = L.taskDeleted(task.title);
+    // führt ein noch wartendes Löschen vorher aus
+    deletion.schedule(task.id, L.taskDeleted(task.title), () => finishDelete(task));
   }
 
   function finishDelete(task: Task): Promise<void> {
-    hiddenTaskId = null;
-    undoMessage = null;
     tasks = tasks.filter((t) => t.id !== task.id);
     return attempt(() => orReload(() => taskApi.deleteTask(task.id)));
-  }
-
-  function undoDelete() {
-    deletion.cancel();
-    hiddenTaskId = null;
-    undoMessage = null;
   }
 
   // --- Ansicht, Filter, Suche, Darstellung --------------------------------------------
@@ -350,7 +359,14 @@
 
   function onshortcut(e: KeyboardEvent) {
     const shortcut = shortcutFor(e, document.querySelector('dialog[open]') !== null);
-    if (!shortcut || !plan) return;
+    if (!shortcut) return;
+    if (mode === 'my_tasks') {
+      if (shortcut !== 'search') return; // N: neue Aufgaben nur im Plan
+      e.preventDefault();
+      myTasks?.focusSearch();
+      return;
+    }
+    if (!plan) return;
     e.preventDefault();
     if (shortcut === 'search') toolbar?.focusSearch();
     else if (plan.buckets.length) addRequest += 1;
@@ -387,7 +403,9 @@
     <div class="brand">{L.appName}</div>
     <Sidebar
       {plans}
-      currentId={plan?.id ?? null}
+      currentId={mode === 'plan' ? (plan?.id ?? null) : null}
+      myTasksOpen={mode === 'my_tasks'}
+      onmytasks={() => attempt(openMyTasks)}
       onopen={(id) => attempt(() => openPlan(id))}
       oncreate={createPlan}
     />
@@ -406,7 +424,9 @@
       </div>
     {/if}
 
-    {#if plan}
+    {#if mode === 'my_tasks'}
+      <MyTasks bind:this={myTasks} {plans} {today} {deletion} {attempt} />
+    {:else if plan}
       <div class="topbar">
         <PlanHeader
           {plan}
@@ -490,7 +510,7 @@
   </main>
 </div>
 
-{#if showLabels && plan}
+{#if showLabels && plan && mode === 'plan'}
   <LabelDialog
     labels={plan.labels}
     oncreate={(name, color) =>
@@ -522,8 +542,8 @@
   />
 {/if}
 
-{#if undoMessage}
-  <UndoBar message={undoMessage} onundo={undoDelete} />
+{#if deletion.message}
+  <UndoBar message={deletion.message} onundo={() => deletion.undo()} />
 {/if}
 
 <style>

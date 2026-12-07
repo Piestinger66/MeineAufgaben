@@ -32,7 +32,7 @@ Benachrichtigungen, keine Synchronisation.
 - Diagramme (Fortschritt je Bucket/Priorität)
 - Dateianhänge
 - Wiederkehrende Aufgaben
-- Plan-übergreifende Ansicht „Meine Aufgaben“
+- Plan-übergreifende Ansicht „Meine Aufgaben“ → Entwurf siehe Abschnitt „Erweiterung: Meine Aufgaben (Plan 7)“
 
 ## Architektur
 
@@ -163,3 +163,73 @@ Nach `~/.claude/memory/domain/sicheres-programmieren.md`, Muster aus Ahnengrün:
 - Oberflächenprüfung im Browserbetrieb mit dem Beispielplan im Testordner
 - CI auf GitHub (Windows) bei jedem Push
 - Benutzeranleitung `docs/anleitung.md` wächst mit
+
+## Erweiterung: Meine Aufgaben (Plan 7)
+
+Stand: 2026-12-07 · abgestimmt im Brainstorming
+
+**Zweck:** Tagesblick „Was steht an?“ über alle Pläne. Ohne Zuweisung heißt „meine“: alle
+offenen Aufgaben aller **nicht archivierten** Pläne. Erledigte erscheinen nicht.
+
+### Oberfläche und Verhalten
+
+- **Einstieg:** Eintrag „Meine Aufgaben“ ganz oben in der Seitenleiste (über „PLÄNE“),
+  hervorgehoben wie ein offener Plan; Fenstertitel „Meine Aufgaben – MeineAufgaben“. Die zuletzt
+  offene Ansicht (Plan oder Meine Aufgaben) wird serverseitig gemerkt und beim Start wieder geöffnet.
+- **Kopfzeile:** Titel und Suche (wie im Plan, Taste `/`). Kein Board/Liste-Umschalter, kein
+  Filtermenü – die Gruppen ersetzen den Fälligkeitsfilter; weitere Filter erst bei Bedarf.
+- **Gruppen** (leere ausgeblendet): Überfällig (vor heute) · Heute · Diese Woche (nach heute bis
+  Sonntag, wie Filter „Diese Woche“) · Später · Ohne Datum (standardmäßig eingeklappt, mit Anzahl).
+  Nichts offen → Hinweis „Keine offenen Aufgaben“.
+- **Zeile:** Abhak-Kreis, Titel, Farbpunkt + Planname, Priorität (nur dringend/wichtig),
+  Fälligkeit (rot bei überfällig), Checklistenstand. Sortierung in der Gruppe: Fälligkeit,
+  Priorität, Titel.
+- **Abhaken:** Aufgabe bleibt durchgestrichen stehen, bis man die Ansicht verlässt; erneuter
+  Klick nimmt es zurück (Ersatz für ein Rückgängig, das es beim Abhaken nicht gibt).
+- **Details:** Klick öffnet das bekannte Seitenpanel; Bucket-Wechsel nur im eigenen Plan.
+  Eine Aufgabe mit offenem Panel wechselt ihre Gruppe erst nach dem Schließen. Löschen mit
+  Rückgängig wie gewohnt.
+- **Tastatur:** `/` Suche, `Esc` Panel schließen; `N` ohne Wirkung (neu nur im Plan).
+
+### Architektur und Datenfluss
+
+- **Backend:** `services/tasks.list_open_tasks(session)` (Join auf `plan`, nicht archiviert,
+  `progress != erledigt`, Bezeichnungen und Checkliste mitgeladen); `GET /api/my-tasks` liefert
+  `TaskOut` (kein neues Schema – Planname/-farbe ordnet das Frontend über die geladene Planliste zu).
+  Neue Einstellung `current_view` ∈ {`plan`, `my_tasks`} (Pydantic-`Literal`) über
+  `GET/PUT /api/settings/current-view`; `current_plan_id` bleibt, Rückweg öffnet den letzten Plan.
+- **Frontend:** `lib/myTasks.ts` (rein, vitest: `groupByDue(tasks, today)` mit `dueState` und
+  `weekRange`, Sortierung, „abgehakt bleibt stehen“ über `keep`); `lib/api/myTasks.ts`;
+  `components/MyTasks.svelte` (eigener Zustand: Aufgaben, offene Aufgabe, `keep`, je Plan
+  zwischengespeicherte `PlanDetail` für das Panel über `GET /api/plans/{id}`);
+  `components/MyTaskRow.svelte`. `TaskPanel` bleibt unverändert. `App.svelte` bekommt nur den
+  Modus Plan/Meine Aufgaben.
+- **Aufräumen:** Löschen mit Rückgängig (`DelayedAction`, `UndoBar`, `flushOnLeave`) wird aus
+  `App.svelte` in einen gemeinsamen Baustein gezogen. Es gibt weiterhin **eine** wartende Löschung
+  im Programm; sie wird beim Ansichtswechsel und beim Schließen ausgeführt.
+
+### Fehlerbehandlung
+
+- Hinweisleiste wie bisher; Abhaken optimistisch mit Rücksprung bei Fehler.
+- Aufgabe/Plan inzwischen weg (z. B. nach Wiederherstellen) → 404 beim Öffnen: Hinweis, Panel zu,
+  Liste neu laden.
+- `current_view = my_tasks` funktioniert auch ohne Pläne.
+
+### Sicherheit
+
+- Nur ein lesender GET ohne Parameter und eine Einstellung – beide hinter Sitzungs-, Origin- und
+  Header-Prüfung (Test). `current_view` nur aus Positivliste (sonst 422), nur ORM.
+- Titel, Notizen, Plannamen nur als Text, kein `{@html}`, CSP unverändert.
+- Keine Fremddateien, Importe oder Shell-Aufrufe.
+- Abfrage ohne Obergrenze: für eine Person unkritisch, Antwortzeit per Lasttest (5.000 Aufgaben).
+
+### Tests
+
+- pytest: `list_open_tasks` (ohne erledigte/archivierte, mit Bezeichnungen/Checkliste),
+  Endpunkt mit Schutzprüfungen, `current_view` (speichern/lesen, 422), Lasttest.
+- vitest: `groupByDue` (Sonntag/Montag, Monats-/Jahreswechsel, ohne Datum), Sortierung,
+  „abgehakt bleibt stehen“, Lösch-Baustein (eine wartende Löschung, Flush bei Wechsel/Verlassen).
+- svelte-check, ruff, build; Browserabnahme im Testordner (zwei Pläne, einer archiviert,
+  hell/dunkel); Kurztest im Programmfenster: in „Meine Aufgaben“ löschen, sofort schließen →
+  bleibt gelöscht.
+- Doku: `anleitung.md`, ROADMAP (Plan 7), CHANGELOG „Unreleased“ (später 1.1.0).

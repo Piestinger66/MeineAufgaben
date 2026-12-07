@@ -16,9 +16,14 @@ Software und liegt unter `docs/plans/`. ✓ = erledigt.
 
 **Wichtig:** Seit Plan 5 sichert das Programm vor jeder Migration automatisch (`vor-update`).
 
+## Nach 1.0
+
+| Plan | Inhalt | Ergebnis |
+|---|---|---|
+| 7 – Meine Aufgaben ✓ | Ansicht über alle aktiven Pläne: offene Aufgaben nach Fälligkeit gruppiert (Überfällig, Heute, Diese Woche, Später, Ohne Datum), Suche, Abhaken, Seitenpanel; zuletzt offene Ansicht wird gemerkt | Tagesblick „Was steht an?“ |
+
 ## Später
 
-- Plan-übergreifende Ansicht „Meine Aufgaben“
 - Zeitplan-/Kalenderansicht, dann Proton-Kalender (voraussichtlich ICS über `task.uid`)
 - Wiederkehrende Aufgaben
 - Diagramme

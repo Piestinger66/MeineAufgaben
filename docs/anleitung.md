@@ -20,7 +20,8 @@ startet](#wenn-das-programm-nicht-startet).
 Ein Plan sammelt die Aufgaben zu einem Thema, etwa „Haushalt“ oder „Garten“. Links in der
 Seitenleiste stehen alle Pläne. Mit **+ Neuer Plan** legst du einen an: Namen eingeben, Enter
 drücken. Ein Klick auf einen Plan öffnet ihn. Beim nächsten Start ist der zuletzt geöffnete
-Plan wieder da, und sein Name steht im Fenstertitel.
+Plan wieder da (oder [Meine Aufgaben](#meine-aufgaben), falls das zuletzt offen war), und sein
+Name steht im Fenstertitel.
 
 Das kleine Dreieck neben dem Plannamen öffnet das **Planmenü**:
 
@@ -114,10 +115,42 @@ bis du Filter oder Suche änderst.
 Ansicht, Filter und Sortierung merkt sich MeineAufgaben **je Plan**, auch nach einem Neustart.
 Die Suche beginnt jedes Mal leer.
 
+## Meine Aufgaben
+
+**Meine Aufgaben** ganz oben in der Seitenleiste zeigt, was ansteht: alle offenen Aufgaben aus
+allen Plänen auf einen Blick. Aufgaben aus archivierten Plänen und erledigte Aufgaben erscheinen
+hier nicht.
+
+Die Aufgaben stehen in Gruppen nach Fälligkeit:
+
+- **Überfällig** – das Fälligkeitsdatum ist vorbei
+- **Heute**
+- **Diese Woche** – nach heute bis einschließlich Sonntag
+- **Später**
+- **Ohne Datum** – zunächst eingeklappt; ein Klick auf die Überschrift klappt sie auf
+
+Leere Gruppen fehlen. Innerhalb einer Gruppe steht die früheste Fälligkeit oben, bei gleichem
+Datum die höhere Priorität, dann der Titel nach dem Alphabet. Jede Zeile zeigt, zu welchem Plan
+die Aufgabe gehört (Farbpunkt und Name).
+
+- **Abhaken:** Der Kreis hakt die Aufgabe ab. Sie bleibt durchgestrichen stehen, solange du in
+  der Ansicht bleibst – ein zweiter Klick öffnet sie wieder, falls du dich verklickt hast. Wenn
+  du die Ansicht verlässt, verschwindet sie.
+- **Details:** Ein Klick auf den Titel öffnet das Seitenpanel wie im Plan. Den Bucket kannst du
+  dort nur innerhalb des eigenen Plans wechseln. Änderst du das Fälligkeitsdatum, wandert die
+  Aufgabe erst nach dem Schließen des Panels in die passende Gruppe.
+- **Löschen** funktioniert wie im Plan, mit einigen Sekunden **Rückgängig**.
+- **Suchen** wie im Plan (Taste **/**), **Esc** leert das Suchfeld. Filter gibt es hier nicht – die
+  Gruppen ersetzen den Fälligkeitsfilter.
+- **Neue Aufgaben** legst du im Plan an, denn nur dort ist klar, in welchen Bucket sie gehört.
+
+War „Meine Aufgaben“ zuletzt offen, startet MeineAufgaben beim nächsten Mal wieder damit.
+
 ## Tastenkürzel
 
-- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle)
-- **/** – in die Suche springen
+- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle); in „Meine Aufgaben“
+  ohne Wirkung
+- **/** – in die Suche springen (auch in „Meine Aufgaben“)
 
 Beides wirkt nicht, während du in ein Feld tippst.
 

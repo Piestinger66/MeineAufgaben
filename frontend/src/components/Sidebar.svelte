@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Liste der Pläne; archivierte eingeklappt unten.
+  // Eintrag „Meine Aufgaben“, darunter die Pläne; archivierte eingeklappt unten.
   import { colorCss } from '../lib/colors';
   import { L } from '../lib/labels.de';
   import { NAME_MAX } from '../lib/limits';
@@ -10,10 +10,12 @@
   interface Props {
     plans: PlanSummary[];
     currentId: number | null;
+    myTasksOpen: boolean;
+    onmytasks: () => void;
     onopen: (id: number) => void;
     oncreate: (name: string) => void;
   }
-  let { plans, currentId, onopen, oncreate }: Props = $props();
+  let { plans, currentId, myTasksOpen, onmytasks, onopen, oncreate }: Props = $props();
 
   let creating = $state(false);
   const groups = $derived(splitPlans(plans));
@@ -38,6 +40,16 @@
 {/snippet}
 
 <nav aria-label={L.plans}>
+  <button
+    class="plan my-tasks"
+    class:current={myTasksOpen}
+    aria-current={myTasksOpen ? 'page' : undefined}
+    onclick={onmytasks}
+  >
+    <span class="icon" aria-hidden="true">☑</span>
+    <span class="name">{L.myTasks}</span>
+  </button>
+
   <h2>{L.plans}</h2>
   {@render planList(groups.active)}
   {#if groups.active.length === 0}<p class="muted">{L.noPlans}</p>{/if}
@@ -81,6 +93,9 @@
   .plan:hover { background: var(--hover); }
   .current { background: var(--hover); font-weight: 600; }
   .dot { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; }
+  /* so breit wie der Farbpunkt, damit die Namen bündig stehen */
+  .icon { flex: none; width: 0.7rem; display: grid; place-items: center; font-size: 0.85rem; }
+  .my-tasks { margin-bottom: 0.75rem; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .add { align-self: flex-start; background: none; border-color: transparent; color: var(--accent); }
   details { margin-top: 0.75rem; }

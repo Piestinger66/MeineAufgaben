@@ -2,6 +2,7 @@
 
 import pytest
 from apiclient import api_client
+from sqlalchemy.orm import Session
 
 from meineaufgaben.db.models import AppSetting
 from meineaufgaben.main import create_app
@@ -130,3 +131,44 @@ def test_broken_stored_view_falls_back_to_default(client, make_plan, session):
     session.add(AppSetting(key=f"plan_view:{plan['id']}", value='{"view": "kalender"}'))
     session.commit()
     assert client.get(view_url(plan["id"])).json()["view"] == "board"
+
+
+VIEW_URL = "/api/settings/current-view"
+
+
+def test_current_view_is_plan_at_start(client):
+    assert client.get(VIEW_URL).json() == {"view": "plan"}
+
+
+def test_my_tasks_view_is_remembered_and_shown_in_title(client, titles):
+    assert client.put(VIEW_URL, json={"view": "my_tasks"}).json() == {"view": "my_tasks"}
+    assert client.get(VIEW_URL).json() == {"view": "my_tasks"}
+    assert titles[-1] == "Meine Aufgaben – MeineAufgaben"
+
+
+def test_back_to_plan_view_shows_current_plan_in_title(client, make_plan, titles):
+    plan = make_plan()
+    client.put(URL, json={"plan_id": plan["id"]})
+    client.put(VIEW_URL, json={"view": "my_tasks"})
+    assert titles[-1] == "Meine Aufgaben – MeineAufgaben"
+    client.put(VIEW_URL, json={"view": "plan"})
+    assert titles[-1] == "Haushalt – MeineAufgaben"
+
+
+def test_opening_a_plan_switches_view_to_plan(client, make_plan):
+    plan = make_plan()
+    client.put(VIEW_URL, json={"view": "my_tasks"})
+    client.put(URL, json={"plan_id": plan["id"]})
+    assert client.get(VIEW_URL).json() == {"view": "plan"}
+
+
+def test_unknown_view_is_rejected(client):
+    assert client.put(VIEW_URL, json={"view": "kalender"}).status_code == 422
+    assert client.get(VIEW_URL).json() == {"view": "plan"}
+
+
+def test_broken_stored_view_reads_as_plan(client, engine):
+    with Session(engine) as session:
+        session.add(AppSetting(key="current_view", value='"unsinn"'))
+        session.commit()
+    assert client.get(VIEW_URL).json() == {"view": "plan"}

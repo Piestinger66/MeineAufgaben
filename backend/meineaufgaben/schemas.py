@@ -105,6 +105,15 @@ class CurrentPlan(Input):
     plan_id: int | None
 
 
+ViewMode = Literal["plan", "my_tasks"]
+
+
+class CurrentView(Input):
+    """Zuletzt offene Ansicht: ein Plan oder „Meine Aufgaben“."""
+
+    view: ViewMode
+
+
 def _unique(values: list) -> list:
     """Doppelte Einträge entfernen, Reihenfolge behalten."""
     return list(dict.fromkeys(values))

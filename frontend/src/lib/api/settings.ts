@@ -1,5 +1,6 @@
-// API für Einstellungen: Darstellung und gemerkte Ansicht je Plan.
-import type { PlanView, Theme } from '../types';
+// API für Einstellungen: Darstellung, gemerkte Ansicht je Plan und zuletzt offene Ansicht
+// (Plan oder „Meine Aufgaben“).
+import type { PlanView, Theme, ViewMode } from '../types';
 import { request } from './client';
 
 export const getTheme = (): Promise<{ theme: Theme }> => request('GET', '/settings/theme');
@@ -9,3 +10,7 @@ export const getPlanView = (planId: number): Promise<PlanView> =>
   request('GET', `/settings/plans/${planId}/view`);
 export const setPlanView = (planId: number, view: PlanView): Promise<PlanView> =>
   request('PUT', `/settings/plans/${planId}/view`, view);
+export const getCurrentView = (): Promise<{ view: ViewMode }> =>
+  request('GET', '/settings/current-view');
+export const setCurrentView = (view: ViewMode): Promise<{ view: ViewMode }> =>
+  request('PUT', '/settings/current-view', { view });

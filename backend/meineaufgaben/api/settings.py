@@ -1,12 +1,15 @@
-"""Einstellungen: zuletzt geöffneter Plan (Fenstertitel), Darstellung, Ansicht je Plan."""
+"""Einstellungen: zuletzt geöffneter Plan und zuletzt offene Ansicht (Fenstertitel),
+Darstellung, Ansicht je Plan."""
 
 from fastapi import APIRouter, Request
 
 from meineaufgaben.api.deps import SessionDep, show_plan_in_title
-from meineaufgaben.schemas import CurrentPlan, PlanView, ThemeSetting
+from meineaufgaben.schemas import CurrentPlan, CurrentView, PlanView, ThemeSetting
 from meineaufgaben.services import settings as settings_service
 
 router = APIRouter(prefix="/api/settings", tags=["Einstellungen"])
+
+MY_TASKS_TITLE = "Meine Aufgaben"
 
 
 @router.get("/current-plan")
@@ -20,6 +23,22 @@ def set_current_plan(data: CurrentPlan, session: SessionDep, request: Request) -
     plan = settings_service.set_current_plan(session, data.plan_id)
     show_plan_in_title(request, None if plan is None else plan.name)
     return CurrentPlan(plan_id=data.plan_id)
+
+
+@router.get("/current-view")
+def read_current_view(session: SessionDep) -> CurrentView:
+    return CurrentView(view=settings_service.current_view(session))
+
+
+@router.put("/current-view")
+def set_current_view(data: CurrentView, session: SessionDep, request: Request) -> CurrentView:
+    view = settings_service.set_current_view(session, data.view)
+    if view == "my_tasks":
+        show_plan_in_title(request, MY_TASKS_TITLE)
+    else:
+        plan = settings_service.current_plan(session)
+        show_plan_in_title(request, None if plan is None else plan.name)
+    return CurrentView(view=view)
 
 
 @router.get("/theme")

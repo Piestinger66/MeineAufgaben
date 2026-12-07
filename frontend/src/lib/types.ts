@@ -80,6 +80,8 @@ export interface ChecklistChanges {
 
 export type Theme = 'system' | 'light' | 'dark';
 export type ViewKind = 'board' | 'list';
+/** Zuletzt offene Ansicht: ein Plan oder „Meine Aufgaben“. */
+export type ViewMode = 'plan' | 'my_tasks';
 export type DueFilter = 'overdue' | 'today' | 'this_week' | 'no_date';
 export type SortColumn = 'bucket' | 'title' | 'progress' | 'priority' | 'start_date' | 'due_date';
 

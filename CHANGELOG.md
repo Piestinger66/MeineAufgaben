@@ -6,6 +6,14 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Meine Aufgaben:** neue Ansicht ganz oben in der Seitenleiste. Sie zeigt die offenen Aufgaben
+  aller aktiven Pläne, gruppiert nach Fälligkeit (Überfällig, Heute, Diese Woche, Später, Ohne
+  Datum). Man kann dort suchen, abhaken (die Aufgabe bleibt durchgestrichen stehen, bis man die
+  Ansicht verlässt) und die Details im Seitenpanel bearbeiten. War die Ansicht zuletzt offen,
+  startet das Programm wieder damit.
+
 ## [1.0.0] – 2026-12-06
 
 Erste Version. MeineAufgaben verwaltet Aufgaben in Plänen und Buckets nach dem Vorbild von
