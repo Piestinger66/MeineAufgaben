@@ -158,6 +158,9 @@ export const L = {
   confirmDeleteBackup: (created: string) => `Sicherung vom ${created} endgültig löschen?`,
   pleaseWait: 'Bitte warten …',
   themeLabels: { system: 'Wie Windows', light: 'Hell', dark: 'Dunkel' },
+  /** Was „Wie Windows“ gerade bewirkt – sonst sieht es genauso aus wie „Hell“ bzw. „Dunkel“. */
+  themeSystemNow: (dark: boolean) => (dark ? 'dunkel' : 'hell'),
+  themeSystemHint: 'Wechselt automatisch mit der Windows-Einstellung.',
 
   // Ansagen beim Ziehen per Tastatur (svelte-dnd-action, siehe lib/dnd.ts).
   dnd: {

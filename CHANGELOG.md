@@ -16,6 +16,16 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
   werden übersprungen. Wird das Abhaken zurückgenommen, verschwindet die noch unveränderte neue
   Aufgabe wieder. Wiederkehrende Aufgaben tragen **↻** auf Karte, Liste und Übersicht.
 
+### Geändert
+
+- Lange Checklisten-Einträge brechen im Seitenpanel um, statt am rechten Rand abgeschnitten zu
+  werden – auch schon beim Eintippen. Enter speichert weiterhin; eingefügte Zeilenumbrüche
+  werden zu Leerzeichen.
+- Enter beim Bearbeiten eines Checklisten-Eintrags speichert und setzt den Cursor ins Feld für
+  neue Einträge; das Feld bleibt dabei im sichtbaren Bereich.
+- **Darstellung:** „Wie Windows“ zeigt, was gerade gilt – etwa „Wie Windows (hell)“ – und
+  wechselt sofort mit, wenn Windows umschaltet. Ein kurzer Hinweis im Menü erklärt die Option.
+
 ### Behoben
 
 - Eine Sicherung mit ungültigen Verweisen zwischen den Daten wird beim Wiederherstellen mit einer

@@ -28,3 +28,6 @@ Software und liegt unter `docs/plans/`. ✓ = erledigt.
 - Zeitplan-/Kalenderansicht, dann Proton-Kalender (voraussichtlich ICS über `task.uid`)
 - Diagramme
 - Dateianhänge
+- Seitenpanel in der Breite verstellbar: Griff am linken Rand, Mindest-/Höchstbreite,
+  per Tastatur bedienbar, Breite wird gemerkt (Wunsch vom 2026-12-08; lange
+  Checklisten-Einträge brechen seitdem schon um)

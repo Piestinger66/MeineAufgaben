@@ -202,9 +202,11 @@ Beides wirkt nicht, während du in ein Feld tippst.
 
 ## Hell und dunkel
 
-Unten in der Seitenleiste wählt **Darstellung** zwischen **Wie Windows** (folgt Einstellungen →
+Unten in der Seitenleiste wählt **Darstellung** (der Eintrag mit **◐**) zwischen **Wie Windows** (folgt Einstellungen →
 Personalisierung → Farben → „Modus auswählen“), **Hell** und **Dunkel**. Die Wahl bleibt
-gespeichert.
+gespeichert. Bei **Wie Windows** steht dahinter, was gerade gilt, etwa „Wie Windows (hell)“.
+Steht Windows auf hell, sieht **Wie Windows** deshalb genauso aus wie **Hell**; der Unterschied
+zeigt sich erst, wenn Windows auf dunkel umschaltet.
 
 ## Deine Daten
 
