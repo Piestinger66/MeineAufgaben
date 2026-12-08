@@ -14,6 +14,23 @@ describe('API für Aufgaben', () => {
       '/api/tasks/7',
       { due_date: null },
     ],
+    [
+      'updateTask mit Wiederholung',
+      () =>
+        api.updateTask(7, {
+          recurrence: { unit: 'week', interval: 2, weekdays: [0, 3], until: '2027-03-31' },
+        }),
+      'PATCH',
+      '/api/tasks/7',
+      { recurrence: { unit: 'week', interval: 2, weekdays: [0, 3], until: '2027-03-31' } },
+    ],
+    [
+      'updateTask: Wiederholung entfernen',
+      () => api.updateTask(7, { recurrence: null }),
+      'PATCH',
+      '/api/tasks/7',
+      { recurrence: null },
+    ],
     ['deleteTask', () => api.deleteTask(7), 'DELETE', '/api/tasks/7', undefined],
     [
       'orderBucket',

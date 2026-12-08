@@ -21,10 +21,10 @@ Software und liegt unter `docs/plans/`. ✓ = erledigt.
 | Plan | Inhalt | Ergebnis |
 |---|---|---|
 | 7 – Übersicht ✓ | Ansicht „Übersicht“ über alle aktiven Pläne: offene Aufgaben nach Fälligkeit gruppiert (Überfällig, Heute, Diese Woche, Später, Ohne Datum), Suche, Abhaken, Seitenpanel; zuletzt offene Ansicht wird gemerkt | Tagesblick „Was steht an?“ – v1.1 |
+| 8 – Wiederkehrende Aufgaben ✓ | Wiederholung je Aufgabe (täglich, Werktage, wöchentlich, alle 2 Wochen, monatlich, jährlich, benutzerdefiniert mit Wochentagen, optional „Endet am“); Abhaken legt die nächste Aufgabe an, Zurücknehmen nimmt sie wieder weg; ↻ auf Karte, Liste und Übersicht | Routinen laufen von selbst weiter – v1.2 |
 
 ## Später
 
 - Zeitplan-/Kalenderansicht, dann Proton-Kalender (voraussichtlich ICS über `task.uid`)
-- Wiederkehrende Aufgaben
 - Diagramme
 - Dateianhänge

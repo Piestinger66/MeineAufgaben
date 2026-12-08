@@ -26,6 +26,7 @@ def add_item(session: Session, task_id: int, data: ChecklistCreate) -> Task:
         )
     last = max((item.sort_order for item in task.checklist_items), default=-1)
     task.checklist_items.append(ChecklistItem(text=data.text, sort_order=last + 1))
+    task.untouched = False  # Nachfolgerin einer Wiederholung gilt jetzt als bearbeitet
     session.commit()
     return task
 
@@ -34,6 +35,7 @@ def update_item(session: Session, item_id: int, data: ChecklistUpdate) -> Task:
     item = get_item(session, item_id)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(item, field, value)
+    item.task.untouched = False
     session.commit()
     return item.task
 
@@ -42,5 +44,6 @@ def delete_item(session: Session, item_id: int) -> Task:
     item = get_item(session, item_id)
     task = item.task
     task.checklist_items.remove(item)  # delete-orphan löscht die Zeile
+    task.untouched = False
     session.commit()
     return task

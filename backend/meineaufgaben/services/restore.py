@@ -33,6 +33,7 @@ from meineaufgaben.services.backup import DB_ENTRY, copy_db_entry, create_backup
 # Sicherung ist wenige MB groß.
 MAX_UNPACKED_BYTES = 500 * 1024**2
 REQUIRED_TABLES = {"plan", "bucket", "task", "alembic_version"}
+BROKEN_REFERENCES = "Die Sicherung enthält ungültige Verweise zwischen den Daten."
 UNEXPECTED_STRUCTURE = (
     "Die Sicherung enthält eine unerwartete Datenbank-Struktur und wird nicht verwendet."
 )
@@ -193,9 +194,7 @@ def _rebuild(source: Path, target: Path) -> None:
                 )
         connection.execute("DETACH DATABASE fremd")
         if connection.execute("PRAGMA foreign_key_check").fetchone():
-            raise DomainError(
-                "invalid_backup", "Die Sicherung enthält ungültige Verweise zwischen den Daten."
-            )
+            raise DomainError("invalid_backup", BROKEN_REFERENCES)
     except sqlite3.Error as exc:
         raise DomainError(
             "invalid_backup", "Die Daten der Sicherung passen nicht zu dieser Programmversion."
@@ -225,7 +224,11 @@ def restore_backup(engine: Engine, settings: Settings, zip_path: Path) -> str:
     try:
         db_path = prepare_restore(zip_path, work_dir)
         _check_revision(db_path)
-        upgrade_to_head(f"sqlite:///{db_path.as_posix()}")
+        try:
+            upgrade_to_head(f"sqlite:///{db_path.as_posix()}")
+        except RuntimeError as exc:
+            # migrations/env.py prüft nach jeder Migration die Verweise (foreign_key_check).
+            raise DomainError("invalid_backup", BROKEN_REFERENCES) from exc
         _check_schema(db_path, engine)
         clean_path = work_dir / "neu.db"
         _rebuild(db_path, clean_path)

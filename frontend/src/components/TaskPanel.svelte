@@ -16,6 +16,7 @@
     TaskChanges,
   } from '../lib/types';
   import Checklist from './Checklist.svelte';
+  import RecurrenceField from './RecurrenceField.svelte';
 
   interface Props {
     task: Task;
@@ -169,6 +170,15 @@
       />
     </label>
   </div>
+
+  <RecurrenceField
+    recurrence={task.recurrence}
+    due={task.due_date}
+    onchange={(recurrence) => {
+      saveDates(); // ein noch wartendes Fälligkeitsdatum geht vor der Regel raus
+      onchange({ recurrence });
+    }}
+  />
 
   <fieldset class="labels">
     <legend>{L.labelsTitle}</legend>

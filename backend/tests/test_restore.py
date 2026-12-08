@@ -4,11 +4,12 @@ import sqlite3
 import zipfile
 
 import pytest
+from alembic import command
 from alembic.util import CommandError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from meineaufgaben.db.migrate import upgrade_to_head
+from meineaufgaben.db.migrate import alembic_config, upgrade_to_head
 from meineaufgaben.db.models import Plan, Task
 from meineaufgaben.errors import DomainError
 from meineaufgaben.schemas import PlanCreate, TaskCreate
@@ -123,11 +124,23 @@ def test_damaged_database(settings, engine, tmp_path):
     assert_rejected("invalid_backup", engine, settings, path)
 
 
+def _normalized(sql):
+    """Reihenfolge der Zeilen in CREATE TABLE ohne Bedeutung: Ein Tabellen-Neuaufbau durch Alembic
+    (batch, Migration 9995d187c4ff) ordnet die Constraints bei jedem Lauf anders an. Indizes und
+    alle übrigen Objekte bleiben exakt verglichen."""
+    if sql is None or not sql.startswith("CREATE TABLE"):
+        return sql
+    head, _, body = sql.partition("(")
+    return head, sorted(line.strip().rstrip(",") for line in body.rstrip(")").splitlines())
+
+
 def _schema_sql(engine):
     with engine.connect() as connection:
         return sorted(
-            connection.exec_driver_sql("SELECT type, name, sql FROM sqlite_master").fetchall(),
-            key=lambda row: (row[0], row[1]),
+            (kind, name, _normalized(sql))
+            for kind, name, sql in connection.exec_driver_sql(
+                "SELECT type, name, sql FROM sqlite_master"
+            )
         )
 
 
@@ -259,3 +272,57 @@ def test_failed_copy_leaves_data_unchanged(settings, engine, backup_with, monkey
     error = assert_rejected("restore_failed", engine, settings, zip_path)
     assert "unverändert" in error.message
     assert task_count(engine) == 2
+
+
+def test_backup_of_version_1_1_can_be_restored(settings, engine, tmp_path):
+    """Sicherungen ohne die neuen Spalten werden erst migriert, dann übernommen."""
+    folder = tmp_path / "v11"
+    folder.mkdir()
+    db_path = folder / "aufgaben.db"
+    old_engine_url = f"sqlite:///{db_path.as_posix()}"
+    command.upgrade(alembic_config(old_engine_url), "996f50ef1d7b")
+    connection = sqlite3.connect(db_path)
+    connection.executescript(
+        "INSERT INTO plan (id, name, color, sort_order, archived, created_at, updated_at)"
+        " VALUES (1, 'Alt', 'blau', 0, 0, '2026-12-01', '2026-12-01');"
+        "INSERT INTO bucket (id, plan_id, name, sort_order) VALUES (1, 1, 'B', 0);"
+        "INSERT INTO task (id, uid, plan_id, bucket_id, title, notes, progress, priority,"
+        " sort_order, created_at, updated_at) VALUES (1, 'u-1', 1, 1, 'Müll', '',"
+        " 'not_started', 'medium', 0, '2026-12-01', '2026-12-01');"
+    )
+    connection.close()
+    backup = create_backup(db_path, folder / "backups")
+
+    restore_backup(engine, settings, backup)
+
+    assert plan_names(engine) == ["Alt"]
+    assert task_count(engine) == 1
+
+
+def test_backup_with_invalid_rule_is_rejected(settings, engine, backup_with):
+    fill(engine)
+    zip_path = backup_with(
+        "PRAGMA ignore_check_constraints = ON;"
+        "INSERT INTO plan (id, name, color, sort_order, archived, created_at, updated_at)"
+        " VALUES (1, 'P', 'blau', 0, 0, '2026-12-01', '2026-12-01');"
+        "INSERT INTO bucket (id, plan_id, name, sort_order) VALUES (1, 1, 'B', 0);"
+        "INSERT INTO task (id, uid, plan_id, bucket_id, title, notes, progress, priority,"
+        " sort_order, created_at, updated_at, recur_unit, recur_interval, untouched)"
+        " VALUES (1, 'u-1', 1, 1, 'T', '', 'not_started', 'medium', 0, '2026-12-01',"
+        " '2026-12-01', 'day', 5000, 0);"
+    )
+    assert_rejected("invalid_backup", engine, settings, zip_path)
+
+
+def test_backup_with_dangling_previous_task_is_rejected(settings, engine, backup_with):
+    fill(engine)
+    zip_path = backup_with(
+        "INSERT INTO plan (id, name, color, sort_order, archived, created_at, updated_at)"
+        " VALUES (1, 'P', 'blau', 0, 0, '2026-12-01', '2026-12-01');"
+        "INSERT INTO bucket (id, plan_id, name, sort_order) VALUES (1, 1, 'B', 0);"
+        "INSERT INTO task (id, uid, plan_id, bucket_id, title, notes, progress, priority,"
+        " sort_order, created_at, updated_at, previous_task_id, untouched)"
+        " VALUES (1, 'u-1', 1, 1, 'T', '', 'not_started', 'medium', 0, '2026-12-01',"
+        " '2026-12-01', 999, 0);"
+    )
+    assert_rejected("invalid_backup", engine, settings, zip_path)

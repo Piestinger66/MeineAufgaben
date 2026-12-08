@@ -160,6 +160,32 @@ class TaskCreate(Input):
     title: Title
 
 
+RecurUnitName = Literal["day", "week", "month", "year"]
+Weekday = Annotated[int, Field(ge=0, le=6)]
+
+
+class Recurrence(Input):
+    """Wiederholung einer Aufgabe. weekdays: 0 = Mo … 6 = So, nur bei Wochen;
+    None = Wochentag der Fälligkeit."""
+
+    unit: RecurUnitName
+    interval: int = Field(default=1, ge=1, le=99)
+    weekdays: list[Weekday] | None = Field(default=None, max_length=7)
+    until: date | None = None
+
+    @model_validator(mode="after")
+    def _weekdays_fit(self) -> "Recurrence":
+        if self.weekdays is None:
+            return self
+        if self.unit != "week":
+            raise ValueError("Wochentage gibt es nur bei wöchentlicher Wiederholung.")
+        if not self.weekdays:
+            raise ValueError("Bitte mindestens einen Wochentag wählen.")
+        if len(set(self.weekdays)) != len(self.weekdays):
+            raise ValueError("Jeder Wochentag darf nur einmal vorkommen.")
+        return self
+
+
 class TaskUpdate(Input):
     """Nur mitgeschickte Felder werden geändert. Die Datumsfelder dürfen null sein (= leeren),
     alle anderen nicht."""
@@ -171,6 +197,8 @@ class TaskUpdate(Input):
     start_date: date | None = None
     due_date: date | None = None
     label_ids: list[int] | None = Field(default=None, max_length=MAX_LABELS)
+    # null = Wiederholung entfernen; fehlt das Feld, bleibt sie unverändert.
+    recurrence: Recurrence | None = None
 
     @model_validator(mode="after")
     def _required_fields_not_null(self) -> "TaskUpdate":
@@ -226,6 +254,14 @@ class ChecklistItemOut(Output):
     done: bool
 
 
+class RecurrenceOut(Output):
+    unit: RecurUnitName
+    interval: int
+    weekdays: list[int] | None
+    until: date | None
+    month_day: int | None  # gemerkter Monatstag (nur Ausgabe)
+
+
 class TaskOut(Output):
     id: int
     uid: str
@@ -241,6 +277,16 @@ class TaskOut(Output):
     completed_at: datetime | None
     label_ids: list[int]
     checklist_items: list[ChecklistItemOut]
+    recurrence: RecurrenceOut | None
+
+
+class TaskUpdateOut(TaskOut):
+    """Antwort auf PATCH: die Aufgabe und was die Wiederholung dabei ausgelöst hat."""
+
+    next_task: TaskOut | None = None
+    removed_task_id: int | None = None
+    series_ended: bool = False
+    next_task_skipped: bool = False
 
 
 # --- Sicherungen -------------------------------------------------------------------------

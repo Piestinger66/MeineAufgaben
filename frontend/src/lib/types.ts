@@ -45,6 +45,18 @@ export interface ChecklistItem {
   done: boolean;
 }
 
+export type RecurUnit = 'day' | 'week' | 'month' | 'year';
+
+/** Wiederholung. weekdays: 0 = Mo … 6 = So, nur bei Wochen; null = Wochentag der Fälligkeit. */
+export interface Recurrence {
+  unit: RecurUnit;
+  interval: number;
+  weekdays: number[] | null;
+  until: string | null;
+  /** nur in Antworten: gemerkter Monatstag */
+  month_day?: number | null;
+}
+
 export interface Task {
   id: number;
   uid: string;
@@ -61,6 +73,15 @@ export interface Task {
   completed_at: string | null;
   label_ids: number[];
   checklist_items: ChecklistItem[];
+  recurrence: Recurrence | null;
+}
+
+/** Antwort auf eine Änderung: die Aufgabe und was die Wiederholung dabei ausgelöst hat. */
+export interface TaskUpdateResult extends Task {
+  next_task: Task | null;
+  removed_task_id: number | null;
+  series_ended: boolean;
+  next_task_skipped: boolean;
 }
 
 export interface TaskChanges {
@@ -71,6 +92,8 @@ export interface TaskChanges {
   start_date?: string | null;
   due_date?: string | null;
   label_ids?: number[];
+  /** null = Wiederholung entfernen */
+  recurrence?: Recurrence | null;
 }
 
 export interface ChecklistChanges {

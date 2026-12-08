@@ -9,6 +9,7 @@
   import Board from './components/Board.svelte';
   import ConfirmDialog from './components/ConfirmDialog.svelte';
   import FilterNotice from './components/FilterNotice.svelte';
+  import InfoBar from './components/InfoBar.svelte';
   import LabelDialog from './components/LabelDialog.svelte';
   import MyTasks from './components/MyTasks.svelte';
   import PlanHeader from './components/PlanHeader.svelte';
@@ -23,10 +24,17 @@
   import * as taskApi from './lib/api/tasks';
   import { flushOnLeave } from './lib/leave';
   import { L } from './lib/labels.de';
+  import { Notice } from './lib/notice.svelte';
   import { PendingDelete } from './lib/pendingDelete.svelte';
   import { moveBucket, pickStartPlan } from './lib/plans';
   import { shortcutFor } from './lib/shortcuts';
-  import { applyBucketOrder, orderWithTaskOnTop, todayIso, toggleCompleted } from './lib/tasks';
+  import {
+    applyBucketOrder,
+    applyUpdate,
+    orderWithTaskOnTop,
+    todayIso,
+    toggleCompleted,
+  } from './lib/tasks';
   import { applyTheme } from './lib/theme';
   import { activeFilter, DEFAULT_VIEW, filterTasks, isFiltering, sortTasks } from './lib/view';
   import type {
@@ -88,6 +96,8 @@
   // Ein Baustein für alle Ansichten – es wartet im ganzen Programm höchstens eine Löschung.
   const deletion = new PendingDelete(UNDO_MS);
   const visibleTasks = $derived(tasks.filter((t) => t.id !== deletion.hiddenId));
+  // Kurze Meldung ohne Knopf, z. B. „Nächste Aufgabe am … angelegt“ (Wiederholung).
+  const notice = new Notice();
 
   const filter = $derived(plan ? activeFilter(planView.filter, plan.labels) : planView.filter);
   const filtering = $derived(isFiltering(filter, query));
@@ -281,7 +291,18 @@
     });
 
   const changeTask = (id: number, changes: TaskChanges) =>
-    attempt(() => orReload(async () => replaceTask(await taskApi.updateTask(id, changes))));
+    attempt(() =>
+      orReload(async () => {
+        const before = tasks.find((t) => t.id === id);
+        const result = await taskApi.updateTask(id, changes);
+        // tasks erst nach der Antwort lesen – eine andere Antwort kann sie inzwischen geändert
+        // haben. Nachfolgerinnen gehören nur in die Liste, wenn ihr Plan noch offen ist.
+        if (result.next_task && result.next_task.plan_id !== plan?.id) result.next_task = null;
+        const applied = applyUpdate(tasks, result, before);
+        tasks = applied.tasks;
+        if (applied.message) notice.show(applied.message);
+      }),
+    );
 
   function toggleTask(task: Task) {
     const progress = toggleCompleted(task.progress);
@@ -425,7 +446,14 @@
     {/if}
 
     {#if mode === 'my_tasks'}
-      <MyTasks bind:this={myTasks} {plans} {today} {deletion} {attempt} />
+      <MyTasks
+        bind:this={myTasks}
+        {plans}
+        {today}
+        {deletion}
+        {attempt}
+        notify={(message) => notice.show(message)}
+      />
     {:else if plan}
       <div class="topbar">
         <PlanHeader
@@ -544,6 +572,9 @@
 
 {#if deletion.message}
   <UndoBar message={deletion.message} onundo={() => deletion.undo()} />
+{/if}
+{#if notice.message}
+  <InfoBar message={notice.message} />
 {/if}
 
 <style>

@@ -8,6 +8,7 @@
   import { dueState, formatDate } from '../lib/tasks';
   import type { Bucket, Label, SortColumn, Task, TaskSort } from '../lib/types';
   import InlineEdit from './InlineEdit.svelte';
+  import RecurIcon from './RecurIcon.svelte';
 
   interface Props {
     tasks: Task[];
@@ -101,7 +102,10 @@
           <td>{L.progressLabels[task.progress]}</td>
           <td>{L.priorityLabels[task.priority]}</td>
           <td>{task.start_date ? formatDate(task.start_date) : ''}</td>
-          <td class="due {due ?? ''}">{task.due_date ? formatDate(task.due_date) : ''}</td>
+          <td class="due {due ?? ''}">
+            {task.due_date ? formatDate(task.due_date) : ''}
+            <RecurIcon {task} />
+          </td>
           <td>
             <span class="labels">
               {#each task.label_ids as id (id)}
@@ -136,6 +140,7 @@
   .done .check { background: var(--accent); border-color: var(--accent); color: var(--panel); }
   .title { background: none; border: none; padding: 0; text-align: left; }
   .done .title { color: var(--muted); text-decoration: line-through; }
+  td.due { white-space: nowrap; } /* ↻ bleibt neben dem Datum */
   .due.overdue { color: var(--danger); font-weight: 600; }
   .due.today { color: var(--warning); font-weight: 600; }
   .labels { display: flex; flex-wrap: wrap; gap: 0.25rem; }

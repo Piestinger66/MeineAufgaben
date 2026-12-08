@@ -84,7 +84,9 @@ Kreis oder Titel), dann:
 speichert sich selbst: Titel und Notizen beim Verlassen des Feldes, Bucket, Fortschritt und
 Priorität sofort, ein Datum kurz nach der Eingabe. Ein Klick auf eine Bezeichnung hängt sie an
 oder nimmt sie ab. Liegt der Beginn nach dem Fälligkeitsdatum, erscheint oben eine Meldung,
-und das Feld zeigt wieder den gespeicherten Wert. **✕** oder Esc schließt die Details.
+und das Feld zeigt wieder den gespeicherten Wert. **✕** oder Esc schließt die Details. Unter
+den Datumsfeldern stellst du ein, ob sich die Aufgabe wiederholt – siehe
+[Wiederkehrende Aufgaben](#wiederkehrende-aufgaben).
 
 **Checkliste:** Eintrag eingeben, Enter. Das Kästchen hakt ab, das ✕ daneben löscht den
 Eintrag. Höchstens 20 Einträge je Aufgabe.
@@ -92,6 +94,46 @@ Eintrag. Höchstens 20 Einträge je Aufgabe.
 **Löschen:** **Aufgabe löschen** unten in den Details. Die Aufgabe verschwindet sofort, unten
 erscheint für 5 Sekunden **Rückgängig**. Danach ist sie endgültig weg. Schließt du das
 Programm vorher, wird sie trotzdem gelöscht.
+
+## Wiederkehrende Aufgaben
+
+Für Aufgaben, die immer wieder anstehen – Müll rausbringen, Monatsabrechnung, Geburtstage.
+
+**Einstellen:** In den Details unter **Wiederholen** eine Auswahl treffen: Täglich, An Werktagen
+(Montag bis Freitag), Wöchentlich, Alle 2 Wochen, Monatlich, Jährlich oder **Benutzerdefiniert**.
+Benutzerdefiniert bietet „Alle *n* Tage / Wochen / Monate / Jahre“ (1 bis 99), bei Wochen dazu
+die Wochentage (Mo … So). Darunter steht in Worten, was eingestellt ist, etwa „Wiederholt sich
+alle 2 Wochen am Mo und Do“. **Nie** schaltet die Wiederholung wieder aus.
+
+Eine Wiederholung braucht ein Fälligkeitsdatum. Hat die Aufgabe noch keines, gilt heute.
+Löschst du das Fälligkeitsdatum, fällt die Wiederholung weg; unten erscheint dazu ein Hinweis.
+
+**Erkennen:** Wiederkehrende Aufgaben tragen **↻** neben dem Datum – auf der Karte, in der
+Liste und in der Übersicht. Mit der Maus darauf zeigt sich die Regel.
+
+**Abhaken:** Hakst du eine wiederkehrende Aufgabe ab (oder setzt den Fortschritt auf Erledigt),
+legt Meine Aufgaben sofort die nächste an und meldet unten kurz „Nächste Aufgabe am … angelegt“.
+Die neue Aufgabe steht oben im selben Bucket, mit Titel, Notizen, Priorität, Bezeichnungen und
+Checkliste (alle Einträge wieder offen). Ein Beginndatum rückt um denselben Abstand mit.
+
+Der nächste Termin folgt dem Rhythmus ab dem Fälligkeitsdatum. Hast du eine Aufgabe länger
+liegen lassen, werden verpasste Termine übersprungen: Die neue Aufgabe ist frühestens heute
+fällig, nie in der Vergangenheit.
+
+**Versehentlich abgehakt?** Nimm den Haken wieder weg. Hast du die neue Aufgabe noch nicht
+angefasst, verschwindet sie wieder. Hast du sie schon bearbeitet, bleibt sie – und die Serie
+läuft mit ihr weiter; die zurückgenommene Aufgabe verliert dann ihre Wiederholung, damit nicht
+zwei Serien nebeneinander laufen.
+
+**Endet am:** Optional das letzte mögliche Datum der Serie. Liegt der nächste Termin danach,
+entsteht keine neue Aufgabe mehr, und unten steht „Letzte Aufgabe der Serie erledigt“.
+
+**Monatsende:** „Monatlich“ wiederholt sich am Tag des Fälligkeitsdatums. Gibt es diesen Tag in
+einem Monat nicht (31. im April, 30. im Februar), ist die Aufgabe am letzten Tag des Monats
+fällig – im Monat danach aber wieder am 31.
+
+**Löschen** einer wiederkehrenden Aufgabe beendet die Serie. Hat der Plan schon die Höchstzahl
+an Aufgaben, wird beim Abhaken keine neue angelegt; ein Hinweis sagt das.
 
 ## Ansicht Liste
 

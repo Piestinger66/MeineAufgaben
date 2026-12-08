@@ -1,5 +1,6 @@
 // Reine Logik rund um Aufgaben – ohne Oberfläche, gut testbar.
-import type { Priority, Progress, Task } from './types';
+import { L } from './labels.de';
+import type { Priority, Progress, Task, TaskUpdateResult } from './types';
 
 export const PROGRESS_ORDER: readonly Progress[] = ['not_started', 'in_progress', 'completed'];
 export const PRIORITY_ORDER: readonly Priority[] = ['urgent', 'important', 'medium', 'low'];
@@ -72,4 +73,33 @@ export function checklistCount(task: Pick<Task, 'checklist_items'>): { done: num
 /** Kreis auf der Karte: erledigt ↔ nicht begonnen. */
 export function toggleCompleted(progress: Progress): Progress {
   return progress === 'completed' ? 'not_started' : 'completed';
+}
+
+/** „2026-12-14“ → „Mo, 14.12.“ (Meldung „Nächste Aufgabe am …“) */
+export function formatWeekdayDate(iso: string): string {
+  const day = (new Date(`${iso}T00:00:00`).getDay() + 6) % 7;
+  return `${L.weekdaysShort[day]}, ${formatShortDate(iso)}`;
+}
+
+/** PATCH-Antwort übernehmen: Aufgabe ersetzen, Nachfolgerin anhängen bzw. entfernen und die
+ *  passende Meldung liefern. before = Stand vor der Änderung (für „Wiederholung entfernt“). */
+export function applyUpdate(
+  tasks: Task[],
+  result: TaskUpdateResult,
+  before: Task | undefined,
+): { tasks: Task[]; message: string | null } {
+  const { next_task, removed_task_id, series_ended, next_task_skipped, ...task } = result;
+  let list = tasks
+    .filter((t) => t.id !== removed_task_id)
+    .map((t) => (t.id === task.id ? task : t));
+  if (next_task && !list.some((t) => t.id === next_task.id)) list = [...list, next_task];
+  let message: string | null = null;
+  if (next_task?.due_date) message = L.nextTaskCreated(formatWeekdayDate(next_task.due_date));
+  else if (series_ended) message = L.seriesEnded;
+  else if (next_task_skipped) message = L.nextTaskSkipped;
+  else if (before?.recurrence && !task.recurrence && before.due_date && !task.due_date) {
+    // Fälligkeit gelöscht → das Backend hat die Wiederholung mit entfernt
+    message = L.recurrenceRemoved;
+  }
+  return { tasks: list, message };
 }

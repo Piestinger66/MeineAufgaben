@@ -10,6 +10,7 @@ from meineaufgaben.schemas import (
     TaskOrder,
     TaskOut,
     TaskUpdate,
+    TaskUpdateOut,
 )
 from meineaufgaben.services import checklist as checklist_service
 from meineaufgaben.services import tasks as task_service
@@ -40,8 +41,15 @@ def order_bucket(bucket_id: int, data: TaskOrder, session: SessionDep) -> list[T
 
 
 @router.patch("/tasks/{task_id}")
-def update_task(task_id: int, data: TaskUpdate, session: SessionDep) -> TaskOut:
-    return TaskOut.model_validate(task_service.update_task(session, task_id, data))
+def update_task(task_id: int, data: TaskUpdate, session: SessionDep) -> TaskUpdateOut:
+    result = task_service.update_task(session, task_id, data)
+    return TaskUpdateOut(
+        **TaskOut.model_validate(result.task).model_dump(),
+        next_task=None if result.next_task is None else TaskOut.model_validate(result.next_task),
+        removed_task_id=result.removed_task_id,
+        series_ended=result.series_ended,
+        next_task_skipped=result.next_task_skipped,
+    )
 
 
 @router.delete("/tasks/{task_id}", status_code=204)

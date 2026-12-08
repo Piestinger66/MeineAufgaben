@@ -10,6 +10,7 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from sqlalchemy import (
+    CheckConstraint,
     Column,
     Date,
     DateTime,
@@ -21,8 +22,11 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from meineaufgaben.domain.recurrence import RecurUnit, mask_to_days
 
 # Feste Namen für Constraints – nötig, damit Alembic sie bei späteren Tabellen-Umbauten
 # (SQLite „batch“) wiederfindet.
@@ -153,7 +157,21 @@ task_label = Table(
 
 class Task(Base):
     __tablename__ = "task"
-    __table_args__ = (Index("ix_task_bucket_order", "bucket_id", "sort_order"),)
+    __table_args__ = (
+        Index("ix_task_bucket_order", "bucket_id", "sort_order"),
+        # Grenzen der Wiederholung auch in der Datenbank: Zeilen aus fremden Sicherungen landen
+        # beim Wiederherstellen in einer frisch migrierten Datenbank und scheitern hier.
+        CheckConstraint(
+            "recur_interval IS NULL OR recur_interval BETWEEN 1 AND 99", name="recur_interval"
+        ),
+        CheckConstraint(
+            "recur_weekdays IS NULL OR recur_weekdays BETWEEN 1 AND 127", name="recur_weekdays"
+        ),
+        CheckConstraint(
+            "recur_month_day IS NULL OR recur_month_day BETWEEN 1 AND 31", name="recur_month_day"
+        ),
+        CheckConstraint("(recur_unit IS NULL) = (recur_interval IS NULL)", name="recur_complete"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # Stabile, weltweit eindeutige ID – für den späteren ICS-Austausch mit dem Kalender.
@@ -174,6 +192,17 @@ class Task(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    # Wiederholung (Plan 8): Regel der offenen Aufgabe; beim Abhaken in die Nachfolgerin kopiert.
+    recur_unit: Mapped[RecurUnit | None] = mapped_column(_enum(RecurUnit, "recur_unit"))
+    recur_interval: Mapped[int | None] = mapped_column(Integer)
+    recur_weekdays: Mapped[int | None] = mapped_column(Integer)  # Bitmaske Mo=1 … So=64
+    recur_month_day: Mapped[int | None] = mapped_column(Integer)  # gemerkter Monatstag
+    recur_until: Mapped[date | None] = mapped_column(Date)
+    previous_task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("task.id", ondelete="SET NULL"), index=True
+    )
+    # Automatisch angelegte Nachfolgerin, seither unverändert → darf beim Zurücknehmen weg.
+    untouched: Mapped[bool] = mapped_column(default=False, server_default=text("0"))
 
     bucket: Mapped[Bucket] = relationship(back_populates="tasks")
     labels: Mapped[list[Label]] = relationship(secondary=task_label, passive_deletes=True)
@@ -188,6 +217,19 @@ class Task(Base):
     def label_ids(self) -> list[int]:
         """Für die API: Bezeichnungen nur als IDs, sortiert."""
         return sorted(label.id for label in self.labels)
+
+    @property
+    def recurrence(self) -> dict | None:
+        """Für die API: Regel als ein Block (Wochentage als Liste), None ohne Wiederholung."""
+        if self.recur_unit is None:
+            return None
+        return {
+            "unit": self.recur_unit,
+            "interval": self.recur_interval,
+            "weekdays": None if self.recur_weekdays is None else mask_to_days(self.recur_weekdays),
+            "until": self.recur_until,
+            "month_day": self.recur_month_day,
+        }
 
 
 class ChecklistItem(Base):

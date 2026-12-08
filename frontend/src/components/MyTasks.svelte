@@ -10,7 +10,7 @@
   import { L } from '../lib/labels.de';
   import { groupByDue } from '../lib/myTasks';
   import type { PendingDelete } from '../lib/pendingDelete.svelte';
-  import { orderWithTaskOnTop, toggleCompleted } from '../lib/tasks';
+  import { applyUpdate, orderWithTaskOnTop, toggleCompleted } from '../lib/tasks';
   import type { ChecklistChanges, PlanDetail, PlanSummary, Task, TaskChanges } from '../lib/types';
   import { matchesSearch } from '../lib/view';
 
@@ -19,8 +19,10 @@
     today: string;
     deletion: PendingDelete;
     attempt: (action: () => Promise<void>) => Promise<void>;
+    /** kurze Meldung der App (z. B. „Nächste Aufgabe am … angelegt“) */
+    notify: (message: string) => void;
   }
-  let { plans, today, deletion, attempt }: Props = $props();
+  let { plans, today, deletion, attempt, notify }: Props = $props();
 
   let tasks = $state<Task[]>([]);
   let loaded = $state(false);
@@ -65,14 +67,29 @@
     }
   }
 
-  function replaceTask(updated: Task) {
-    tasks = tasks.map((t) => (t.id === updated.id ? updated : t));
+  function keepIfCompleted(task: Task) {
     // Auch im Panel auf „Erledigt“ gesetzt: bleibt stehen wie beim Abhaken.
-    if (updated.progress === 'completed' && !keep.includes(updated.id)) keep = [...keep, updated.id];
+    if (task.progress === 'completed' && !keep.includes(task.id)) keep = [...keep, task.id];
   }
 
+  function replaceTask(updated: Task) {
+    tasks = tasks.map((t) => (t.id === updated.id ? updated : t));
+    keepIfCompleted(updated);
+  }
+
+  // Antwort übernehmen wie in App: Nachfolgerin erscheint in ihrer Gruppe, eine zurückgenommene
+  // verschwindet. tasks erst nach der Antwort lesen (sonst überschriebe sie eine andere Antwort).
   const changeTask = (id: number, changes: TaskChanges) =>
-    attempt(() => orReload(async () => replaceTask(await taskApi.updateTask(id, changes))));
+    attempt(() =>
+      orReload(async () => {
+        const before = tasks.find((t) => t.id === id);
+        const result = await taskApi.updateTask(id, changes);
+        const applied = applyUpdate(tasks, result, before);
+        tasks = applied.tasks;
+        keepIfCompleted(result);
+        if (applied.message) notify(applied.message);
+      }),
+    );
 
   function toggleTask(task: Task) {
     const progress = toggleCompleted(task.progress);

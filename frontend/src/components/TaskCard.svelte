@@ -4,6 +4,7 @@
   import { L } from '../lib/labels.de';
   import { checklistCount, dueState, formatDate, formatShortDate } from '../lib/tasks';
   import type { Label, Task } from '../lib/types';
+  import RecurIcon from './RecurIcon.svelte';
 
   interface Props {
     task: Task;
@@ -74,6 +75,7 @@
             >{formatShortDate(task.due_date)}</span
           >
         </span>
+        <RecurIcon {task} />
       {/if}
       {#if checklist.total}
         <span title={L.checklistCount(checklist.done, checklist.total)}>

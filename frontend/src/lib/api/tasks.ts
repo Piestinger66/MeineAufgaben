@@ -1,12 +1,12 @@
 // API für Aufgaben und Checklisten.
-import type { ChecklistChanges, Task, TaskChanges } from '../types';
+import type { ChecklistChanges, Task, TaskChanges, TaskUpdateResult } from '../types';
 import { request } from './client';
 
 export const listTasks = (planId: number): Promise<Task[]> =>
   request('GET', `/plans/${planId}/tasks`);
 export const createTask = (bucketId: number, title: string): Promise<Task> =>
   request('POST', `/buckets/${bucketId}/tasks`, { title });
-export const updateTask = (id: number, changes: TaskChanges): Promise<Task> =>
+export const updateTask = (id: number, changes: TaskChanges): Promise<TaskUpdateResult> =>
   request('PATCH', `/tasks/${id}`, changes);
 /** keepalive: Das verzögerte Löschen (Rückgängig) wird oft erst beim Schließen abgeschickt. */
 export const deleteTask = (id: number): Promise<void> =>

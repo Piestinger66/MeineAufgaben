@@ -6,6 +6,21 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Wiederkehrende Aufgaben:** In den Details einer Aufgabe stellt **Wiederholen** ein, wie oft
+  sie wiederkommt – täglich, an Werktagen, wöchentlich, alle 2 Wochen, monatlich, jährlich oder
+  benutzerdefiniert (alle *n* Tage/Wochen/Monate/Jahre, bei Wochen mit Wochentagen), optional
+  mit **Endet am**. Beim Abhaken legt Meine Aufgaben die nächste Aufgabe an (Titel, Notizen,
+  Priorität, Bezeichnungen, Checkliste wieder offen) und meldet das kurz. Verpasste Termine
+  werden übersprungen. Wird das Abhaken zurückgenommen, verschwindet die noch unveränderte neue
+  Aufgabe wieder. Wiederkehrende Aufgaben tragen **↻** auf Karte, Liste und Übersicht.
+
+### Behoben
+
+- Eine Sicherung mit ungültigen Verweisen zwischen den Daten wird beim Wiederherstellen mit einer
+  verständlichen Meldung abgelehnt statt mit einem internen Fehler.
+
 ## [1.1.0] – 2026-12-08
 
 ### Neu

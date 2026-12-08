@@ -31,7 +31,7 @@ Benachrichtigungen, keine Synchronisation.
 - Zeitplan-/Kalenderansicht, danach Anbindung an den Proton-Kalender (voraussichtlich ICS)
 - Diagramme (Fortschritt je Bucket/Priorität)
 - Dateianhänge
-- Wiederkehrende Aufgaben
+- Wiederkehrende Aufgaben → Entwurf siehe Abschnitt „Erweiterung: Wiederkehrende Aufgaben (Plan 8)“
 - Plan-übergreifende Ansicht „Meine Aufgaben“ → Entwurf siehe Abschnitt „Erweiterung: Meine Aufgaben (Plan 7)“
 
 ## Architektur
@@ -233,3 +233,115 @@ offenen Aufgaben aller **nicht archivierten** Pläne. Erledigte erscheinen nicht
   hell/dunkel); Kurztest im Programmfenster: in „Meine Aufgaben“ löschen, sofort schließen →
   bleibt gelöscht.
 - Doku: `anleitung.md`, ROADMAP (Plan 7), CHANGELOG „Unreleased“ (später 1.1.0).
+
+## Erweiterung: Wiederkehrende Aufgaben (Plan 8)
+
+Stand: 2026-12-08 · abgestimmt im Brainstorming
+
+**Zweck:** Routinen (Haushalt, Termine, Wartung) nicht jedes Mal neu anlegen. Vorbild Planner:
+Beim Abhaken entsteht eine neue Aufgabe mit dem nächsten Termin; die erledigte bleibt als Verlauf.
+
+### Oberfläche und Verhalten
+
+- **Einstellen:** Im Seitenpanel unter „Fälligkeit“ das Feld „Wiederholen“: Nie · Täglich ·
+  An Werktagen · Wöchentlich · Alle 2 Wochen · Monatlich · Jährlich · Benutzerdefiniert …
+  Benutzerdefiniert: „Alle [N] [Tage | Wochen | Monate | Jahre]“ (N 1–99), bei Wochen zusätzlich
+  Wochentage Mo–So (Mehrfachwahl). Optional „Endet am“ (leer = ohne Ende). Zusammenfassung in
+  Worten, z. B. „Wiederholt sich alle 2 Wochen am Mo und Do, bis 31.03.2027“.
+- **Feste Auswahlen folgen der Fälligkeit:** Wochentag bzw. Monatstag kommen aus dem
+  Fälligkeitsdatum; wird es verlegt, wandert der Rhythmus mit. Nur Benutzerdefiniert mit
+  Wochentagen hat feste Tage.
+- **Fälligkeit:** Wiederholung ohne Fälligkeit setzt die Fälligkeit auf heute. Fälligkeit
+  löschen entfernt die Wiederholung (kurze Meldung).
+- **Erkennen:** Symbol ↻ neben dem Datum auf Karte, in der Liste und in der Übersicht;
+  Tooltip mit der Regel in Worten, für Bildschirmleser „wiederholt sich“.
+- **Abhaken:** Die Aufgabe wird erledigt; oben im selben Bucket entsteht eine neue mit dem
+  nächsten Termin. Übernommen werden Titel, Notizen, Bucket, Priorität, Bezeichnungen,
+  Checkliste (ohne Haken) und Regel; Fortschritt „Nicht begonnen“; ein Beginndatum rückt um
+  denselben Abstand mit. Meldung „Nächste Aufgabe am Mo, 15.12. angelegt“. In der Übersicht
+  bleibt die abgehakte durchgestrichen stehen, die neue erscheint sofort in ihrer Gruppe.
+- **Nächster Termin:** im Rhythmus ab der bisherigen Fälligkeit, verpasste Termine werden
+  übersprungen (frühestens heute). Beispiel: wöchentlich, fällig Mo 1.12., erledigt Mi 10.12. →
+  Mo 15.12. „Monatlich am 31.“ fällt in kurzen Monaten auf den letzten Tag und kehrt danach zum
+  31. zurück; 29.2. wird in Nicht-Schaltjahren zum 28.2.
+- **Serienende:** Liegt der nächste Termin nach „Endet am“, entsteht keine neue Aufgabe; Meldung
+  „Letzte Aufgabe der Serie erledigt“.
+- **Zurücknehmen:** Ist die neue Aufgabe noch unangefasst (keine Änderung, auch nicht an
+  Checkliste oder Position), verschwindet sie wieder. Sonst bleibt sie, und die zurückgenommene
+  Aufgabe verliert ihre Regel (keine doppelte Serie).
+- **Ändern/Löschen:** Die Regel gehört der jeweils offenen Aufgabe und wirkt nur nach vorne.
+  Erledigte bleiben unverändert. Offene Aufgabe löschen beendet die Serie.
+- **Nicht im Umfang:** Regeln wie „erster Montag im Monat“, Ende nach Anzahl, Vorschau
+  künftiger Termine, Liste aller Aufgaben einer Serie.
+
+### Datenmodell
+
+Neue Spalten an `task` (Alembic-Migration, die erste nach dem Grundschema; die automatische
+Sicherung vor Migrationen läuft vorher):
+
+| Spalte | Bedeutung |
+|---|---|
+| `recur_unit` | `day` / `week` / `month` / `year`, NULL = keine Wiederholung |
+| `recur_interval` | alle N, 1–99 (CHECK) |
+| `recur_weekdays` | Bitmaske Mo=1 … So=64, nur bei `week`; NULL = Wochentag der Fälligkeit (CHECK 1–127) |
+| `recur_month_day` | gemerkter Monatstag 1–31 (CHECK); gesetzt, wenn Fälligkeit oder Regel gesetzt wird |
+| `recur_until` | optionales Enddatum |
+| `previous_task_id` | Vorgängerin der automatisch angelegten Aufgabe, FK `ON DELETE SET NULL` |
+| `untouched` | neue Aufgabe noch unangefasst; jede Änderung (auch Checkliste, Verschieben) setzt false |
+
+Auswahlen: Täglich = day/1 · An Werktagen = week/1/Mo–Fr · Wöchentlich = week/1 · Alle 2 Wochen =
+week/2 · Monatlich = month/1 · Jährlich = year/1 · sonst Benutzerdefiniert (erkennt das Frontend).
+API: `recurrence: {unit, interval, weekdays: [0..6], until} | null` in `TaskUpdate`/`TaskOut`;
+`recur_month_day` führt nur das Backend.
+
+### Architektur und Datenfluss
+
+- **`domain/recurrence.py`** (rein, ohne DB): `next_due(rule, due, month_day, today)` → erster
+  Termin im Rhythmus, der nach `due` und ≥ `today` liegt, oder `None` nach `until`. Tage/Wochen
+  per Arithmetik; Wochen mit Tagen: jede N-te Woche ab der (Montags-)Woche der Fälligkeit;
+  Monate/Jahre: + k·N Monate am gemerkten Tag, gekappt aufs Monatsende. Weit verpasste Termine:
+  direkter Sprung in die Nähe von heute, feste Schrittobergrenze; Datumsgrenzen (Jahr 9999)
+  führen zu `None` statt Absturz.
+- **`services/tasks.update_task`:** Fälligkeits-Regeln (Regel ohne Fälligkeit → heute;
+  Fälligkeit gelöscht → Regel weg; Fälligkeit/Regel gesetzt → Monatstag merken). Beim Wechsel auf
+  „Erledigt“ mit Regel und ohne vorhandene Nachfolgerin: Nachfolgerin anlegen (oben im Bucket,
+  Kopie wie oben, `previous_task_id`, `untouched = true`). Beim Zurücknehmen: unangefasste
+  Nachfolgerin löschen, sonst Regel der zurückgenommenen entfernen. Alles in einer Transaktion.
+  Plan-Obergrenze erreicht → nur erledigen, Hinweis in der Antwort.
+- **`untouched` zurücksetzen** in `update_task`, Checklisten-Service und `order_bucket`.
+- **API:** keine neuen Endpunkte. `PATCH /api/tasks/{id}` antwortet mit `TaskUpdateOut` =
+  `TaskOut` + `next_task: TaskOut | null`, `removed_task_id: int | null`, `series_ended: bool`,
+  `next_task_skipped: bool` (Obergrenze).
+- **Frontend:** `lib/recurrence.ts` (rein: Auswahl erkennen, Zusammenfassung, Werte für die
+  API bauen); `components/RecurrenceField.svelte` im `TaskPanel`; ↻ in `TaskCard`, Liste und
+  `MyTaskRow`; Board, Liste und Übersicht übernehmen `next_task`/`removed_task_id` ohne Neuladen
+  und zeigen die Meldung.
+
+### Fehlerbehandlung
+
+- Ungültige Regel (N außerhalb 1–99, Wochentage bei anderen Einheiten, doppelte/leere Wochentage,
+  Ende vor Fälligkeit) → 422 mit deutscher Meldung, nichts geändert.
+- Obergrenze je Plan → erledigt ohne Nachfolgerin, Meldung.
+- Abhaken optimistisch wie bisher; bei Fehler Rücksprung und Hinweis.
+
+### Sicherheit
+
+- Kein neuer Eingabeweg: bestehende Sitzungs-, Header- und Origin-Prüfung gelten.
+- Alle Felder mit Grenzen (Pydantic) **und** CHECK-Regeln in der DB. Beim Wiederherstellen werden
+  Zeilen einer fremden Sicherung in die frisch migrierte DB kopiert → unsinnige Regelwerte
+  scheitern an den CHECKs, falsche `previous_task_id` an `foreign_key_check`.
+- Rechenlogik ohne Endlosschleife (Sprung + Obergrenze), robust gegen Extremdaten.
+- Regeltext nur als Text, kein `{@html}`.
+- Nach der Umsetzung `/security-review` über die Änderungen anbieten (Start nach Bestätigung).
+
+### Tests
+
+- pytest: `next_due` tabellarisch (Monatsende, Schaltjahr, Wochentage mit N=2, verpasste Termine,
+  Ende, Jahr 9999); Service (Abhaken legt Kopie an, Zurücknehmen entfernt/behält, Löschen,
+  Obergrenze, Fälligkeits-Regeln, `untouched`); API-Validierung (422); Migration mit Daten;
+  Wiederherstellen einer 1.1-Sicherung; Sicherung mit ungültigen Regelwerten abgelehnt.
+- vitest: `recurrence.ts` (Auswahl erkennen, Zusammenfassung), `RecurrenceField`, Übernahme der
+  PATCH-Antwort.
+- svelte-check, ruff, build; Browserabnahme im Testordner (hell/dunkel); Kurztest im
+  Programmfenster durch den Nutzer.
+- Doku: `anleitung.md`, ROADMAP (Plan 8), CHANGELOG „Unreleased“ (später 1.2.0).
