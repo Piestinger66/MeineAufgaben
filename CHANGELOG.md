@@ -6,6 +6,8 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-08
+
 ### Neu
 
 - **Wiederkehrende Aufgaben:** In den Details einer Aufgabe stellt **Wiederholen** ein, wie oft
@@ -113,6 +115,7 @@ Microsoft Planner. Es läuft komplett auf dem eigenen PC: keine Cloud, kein Benu
 
 Einzelheiten: [docs/sicherheit.md](docs/sicherheit.md).
 
-[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.0.0
