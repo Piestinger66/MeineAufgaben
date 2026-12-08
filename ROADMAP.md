@@ -20,7 +20,7 @@ Software und liegt unter `docs/plans/`. ✓ = erledigt.
 
 | Plan | Inhalt | Ergebnis |
 |---|---|---|
-| 7 – Meine Aufgaben ✓ | Ansicht über alle aktiven Pläne: offene Aufgaben nach Fälligkeit gruppiert (Überfällig, Heute, Diese Woche, Später, Ohne Datum), Suche, Abhaken, Seitenpanel; zuletzt offene Ansicht wird gemerkt | Tagesblick „Was steht an?“ |
+| 7 – Übersicht ✓ | Ansicht „Übersicht“ über alle aktiven Pläne: offene Aufgaben nach Fälligkeit gruppiert (Überfällig, Heute, Diese Woche, Später, Ohne Datum), Suche, Abhaken, Seitenpanel; zuletzt offene Ansicht wird gemerkt | Tagesblick „Was steht an?“ – v1.1 |
 
 ## Später
 
