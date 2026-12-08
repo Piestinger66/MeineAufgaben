@@ -13,6 +13,9 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
   Datum). Man kann dort suchen, abhaken (die Aufgabe bleibt durchgestrichen stehen, bis man die
   Ansicht verlässt) und die Details im Seitenpanel bearbeiten. War die Ansicht zuletzt offen,
   startet das Programm wieder damit.
+- **Ladeanzeige beim Start:** Gleich nach dem Doppelklick erscheint „MeineAufgaben startet …“,
+  bis das Programmfenster da ist. Vor allem der erste Start nach dem Hochfahren dauert einige
+  Sekunden – jetzt sieht man sofort, dass etwas passiert.
 
 ## [1.0.0] – 2026-12-06
 

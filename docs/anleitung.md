@@ -7,6 +7,10 @@ Diese Anleitung beschreibt Version 1.0.
 Doppelklick auf **MeineAufgaben** auf dem Desktop. Beim ersten Start oder nach einer
 Aktualisierung baut das Programm zuerst die Oberfläche, das kann einige Sekunden dauern.
 
+Bis das Programmfenster da ist, zeigt ein kleines Fenster „MeineAufgaben startet …“. Der
+erste Start nach dem Hochfahren des PCs dauert länger als die folgenden, weil Windows die
+Programmdateien erst von der Festplatte lesen und vom Virenschutz prüfen lassen muss.
+
 Das Programm läuft immer nur einmal gleichzeitig. Ein zweiter Doppelklick holt das offene
 Fenster nach vorne.
 

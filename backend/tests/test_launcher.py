@@ -127,19 +127,75 @@ def start_env(tmp_path, monkeypatch, frontend):
     monkeypatch.setattr(launcher, "FRONTEND_DIR", frontend)
     shown = []
     monkeypatch.setattr(launcher, "show_error", shown.append)
+    monkeypatch.setattr(launcher, "start_splash", lambda: FakeSplash(events))
+    events.clear()
     return shown
+
+
+events: list[str] = []
+
+
+class FakeSplash:
+    """Merkt sich Öffnen/Schließen der Ladeanzeige in der gemeinsamen Ereignisliste."""
+
+    def __init__(self, log: list[str]):
+        self.log = log
+        log.append("splash")
+
+    def close(self):
+        self.log.append("splash zu")
 
 
 def test_main_opens_window_when_ready(start_env, monkeypatch):
     opened = []
-    monkeypatch.setattr(launcher, "open_window", lambda: opened.append(True))
+    monkeypatch.setattr(launcher, "open_window", lambda on_shown: opened.append(True))
     launcher.main()
     assert opened == [True]
     assert start_env == []
 
 
+def test_splash_shows_until_window_is_visible(start_env, monkeypatch):
+    def window(on_shown):
+        events.append("fenster")
+        on_shown()
+        events.append("fenster läuft")
+
+    monkeypatch.setattr(launcher, "open_window", window)
+    launcher.main()
+    assert events[:4] == ["splash", "fenster", "splash zu", "fenster läuft"]
+
+
+def test_splash_appears_before_frontend_is_built(start_env, monkeypatch, frontend):
+    touch(frontend / "src" / "neu.ts", 400)  # Build nötig
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: "npm")
+    monkeypatch.setattr(launcher, "run_logged", lambda args, log, cwd: events.append("npm"))
+    monkeypatch.setattr(launcher, "open_window", lambda on_shown: None)
+    launcher.main()
+    assert events[0] == "splash" and "npm" in events
+
+
+def test_splash_closes_before_error_message(start_env, monkeypatch):
+    def broken(on_shown):
+        raise RuntimeError("Fenster kaputt")
+
+    monkeypatch.setattr(launcher, "open_window", broken)
+    monkeypatch.setattr(launcher, "show_error", lambda message: events.append("fehler"))
+    launcher.main()
+    assert events.index("splash zu") < events.index("fehler")
+
+
+def test_second_start_shows_no_splash(start_env, monkeypatch, tmp_path):
+    from meineaufgaben.instance import single_instance
+
+    monkeypatch.setattr(launcher, "bring_running_to_front", lambda _pid: True)
+    monkeypatch.setattr(launcher, "open_window", lambda on_shown: None)
+    with single_instance(tmp_path / "data"):
+        launcher.main()
+    assert "splash" not in events
+
+
 def test_main_shows_error_instead_of_crashing(start_env, monkeypatch, tmp_path):
-    def broken():
+    def broken(on_shown):
         raise RuntimeError("Fenster kaputt")
 
     monkeypatch.setattr(launcher, "open_window", broken)
@@ -150,7 +206,7 @@ def test_main_shows_error_instead_of_crashing(start_env, monkeypatch, tmp_path):
 
 
 def test_main_shows_exit_message(start_env, monkeypatch):
-    def exits():
+    def exits(on_shown):
         sys.exit("Server konnte nicht starten.")
 
     monkeypatch.setattr(launcher, "open_window", exits)
@@ -165,7 +221,7 @@ def test_main_refuses_second_start_and_keeps_log(start_env, monkeypatch, tmp_pat
     touch(log_path, 1).write_text("Protokoll der laufenden Instanz", encoding="utf-8")
     infos, opened = [], []
     monkeypatch.setattr(launcher, "show_info", infos.append)
-    monkeypatch.setattr(launcher, "open_window", lambda: opened.append(True))
+    monkeypatch.setattr(launcher, "open_window", lambda on_shown: opened.append(True))
     monkeypatch.setattr(launcher, "bring_running_to_front", lambda _pid: False)
 
     with single_instance(tmp_path / "data"):  # erste Instanz läuft
@@ -185,7 +241,7 @@ def test_second_start_brings_running_window_to_front(start_env, monkeypatch, tmp
 
     infos, fronted = [], []
     monkeypatch.setattr(launcher, "show_info", infos.append)
-    monkeypatch.setattr(launcher, "open_window", lambda: None)
+    monkeypatch.setattr(launcher, "open_window", lambda on_shown: None)
     monkeypatch.setattr(launcher, "bring_running_to_front", lambda pid: fronted.append(pid) or True)
 
     with single_instance(tmp_path / "data"):

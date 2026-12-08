@@ -4,8 +4,9 @@ Die Desktop-Verknüpfung ruft `uvw run --project <backend> meineaufgaben-start`
 auf. uvw ist uv ohne Konsolenfenster, und meineaufgaben-start ist ein gui-script (pythonw) –
 beides zusammen sorgt dafür, dass kein schwarzes Fenster aufgeht.
 
-Ablauf: Frontend nur dann installieren/bauen, wenn sich seit dem letzten Build etwas
-geändert hat (Vergleich der Dateizeiten), dann das Programmfenster öffnen. Weil es keine
+Ablauf: Ladeanzeige öffnen (splash.py), Frontend nur dann installieren/bauen, wenn sich
+seit dem letzten Build etwas geändert hat (Vergleich der Dateizeiten), dann das
+Programmfenster öffnen; sobald es sichtbar ist, verschwindet die Ladeanzeige. Weil es keine
 Konsole gibt, landet alle Ausgabe in data/logs/start.log, und Fehler erscheinen als
 Windows-Meldungsfenster.
 
@@ -29,6 +30,7 @@ from meineaufgaben.instance import (
     running_pid,
     single_instance,
 )
+from meineaufgaben.splash import Splash
 
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
 BACKEND_DIR = PROJECT_ROOT / "backend"
@@ -175,10 +177,15 @@ def show_info(message: str) -> None:
         print(message)
 
 
-def open_window() -> None:
+def start_splash() -> Splash:
+    """Ladeanzeige als eigener kleiner Prozess – erscheint, während hier noch geladen wird."""
+    return Splash.start(Path(sys.executable))
+
+
+def open_window(on_shown: Callable[[], None]) -> None:
     from meineaufgaben.window import run_window
 
-    run_window()
+    run_window(on_shown=on_shown)
 
 
 def bring_running_to_front(pid: int) -> bool:
@@ -212,24 +219,32 @@ def _start(data_dir: Path) -> None:
             sys.stdout = log
         if sys.stderr is None:
             sys.stderr = log
+        # Zuerst die Ladeanzeige: Alles danach (Frontend-Build, Importe, .NET/WebView2) kann
+        # beim ersten Start nach dem Hochfahren einige Sekunden dauern.
+        splash = start_splash()
         try:
             prepare_frontend(
                 FRONTEND_DIR,
                 lambda args: run_logged(args, log, FRONTEND_DIR),
                 shutil.which("npm"),
             )
-            open_window()
+            open_window(splash.close)
         except LauncherError as exc:
             log.write(f"\nFEHLER: {exc}\n")
+            splash.close()  # sonst läge die Anzeige („immer oben“) über der Meldung
             show_error(str(exc))
         except SystemExit as exc:
             # run_window beendet sich bei Problemen mit sys.exit("Meldung").
             if exc.code not in (None, 0):
                 log.write(f"\nFEHLER: {exc.code}\n")
+                splash.close()
                 show_error(str(exc.code))
         except Exception:
             traceback.print_exc(file=log)
+            splash.close()
             show_error(f"Unerwarteter Fehler beim Start.\nDetails stehen in {log_path}")
+        finally:
+            splash.close()
 
 
 # --- Verknüpfung ---------------------------------------------------------------------

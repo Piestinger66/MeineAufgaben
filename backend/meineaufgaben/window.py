@@ -185,13 +185,20 @@ def bring_process_to_front(pid: int) -> bool:
     return True
 
 
-def front_when_shown(window) -> None:
-    """Läuft in eigenem Thread (webview.start(func)): wartet aufs Fenster, holt es nach vorne."""
-    if not window.events.shown.wait(30):
-        return
-    user32 = _windows_user32()
-    if user32 is not None:
-        bring_to_front(user32, _own_window(user32))
+def front_when_shown(window, on_shown: Callable[[], None] | None = None) -> None:
+    """Läuft in eigenem Thread (webview.start(func)): wartet aufs Fenster, holt es nach vorne.
+
+    Danach kommt on_shown (Ladeanzeige schließen) – auch wenn das Fenster nie erscheint,
+    damit die Anzeige nicht stehen bleibt."""
+    try:
+        if not window.events.shown.wait(30):
+            return
+        user32 = _windows_user32()
+        if user32 is not None:
+            bring_to_front(user32, _own_window(user32))
+    finally:
+        if on_shown is not None:
+            on_shown()
 
 
 def title_setter(window) -> Callable[[str], None]:
@@ -240,7 +247,7 @@ def flush_before_close(window, timeout: float = FLUSH_TIMEOUT) -> Callable[[], b
     return on_closing
 
 
-def run_window() -> None:
+def run_window(on_shown: Callable[[], None] | None = None) -> None:
     """Server + Fenster; blockiert, bis das Fenster geschlossen wird. Die Sperre gegen
     doppelten Start muss der Aufrufer halten (main bzw. launcher.main)."""
     try:
@@ -270,7 +277,7 @@ def run_window() -> None:
     set_app_user_model_id(_windows_shell32())
     window.events.closing += flush_before_close(window)
     # blockiert, bis das Fenster geschlossen wird; front_when_shown läuft daneben im Thread
-    webview.start(front_when_shown, (window,), icon=str(ICON_PATH))
+    webview.start(front_when_shown, (window, on_shown), icon=str(ICON_PATH))
     server.should_exit = True
     thread.join(timeout=5)
 

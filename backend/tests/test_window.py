@@ -217,3 +217,36 @@ def test_no_answer_closes_after_timeout():
 def test_hook_name_matches_frontend():
     leave = Path(__file__).parents[2] / "frontend" / "src" / "lib" / "leave.ts"
     assert f"FLUSH_HOOK = '{FLUSH_HOOK}'" in leave.read_text(encoding="utf-8")
+
+
+class FakeShownEvent:
+    def __init__(self, shown: bool):
+        self.shown = shown
+
+    def wait(self, timeout=None):
+        return self.shown
+
+
+class FakeWindowWithEvents:
+    def __init__(self, shown: bool):
+        self.events = type("Events", (), {"shown": FakeShownEvent(shown)})()
+
+
+def test_front_when_shown_reports_visible_window(monkeypatch):
+    """Die Ladeanzeige verschwindet erst, wenn das Programmfenster da ist."""
+    from meineaufgaben import window as window_module
+
+    monkeypatch.setattr(window_module, "_windows_user32", lambda: None)
+    reported = []
+    window_module.front_when_shown(FakeWindowWithEvents(True), lambda: reported.append(True))
+    assert reported == [True]
+
+
+def test_front_when_shown_reports_even_if_window_never_appears(monkeypatch):
+    """Sonst bliebe die Ladeanzeige stehen, obwohl nichts mehr kommt."""
+    from meineaufgaben import window as window_module
+
+    monkeypatch.setattr(window_module, "_windows_user32", lambda: None)
+    reported = []
+    window_module.front_when_shown(FakeWindowWithEvents(False), lambda: reported.append(True))
+    assert reported == [True]
