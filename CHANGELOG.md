@@ -8,14 +8,19 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ### Neu
 
-- **Meine Aufgaben:** neue Ansicht ganz oben in der Seitenleiste. Sie zeigt die offenen Aufgaben
+- **Übersicht:** neue Ansicht ganz oben in der Seitenleiste. Sie zeigt die offenen Aufgaben
   aller aktiven Pläne, gruppiert nach Fälligkeit (Überfällig, Heute, Diese Woche, Später, Ohne
   Datum). Man kann dort suchen, abhaken (die Aufgabe bleibt durchgestrichen stehen, bis man die
   Ansicht verlässt) und die Details im Seitenpanel bearbeiten. War die Ansicht zuletzt offen,
   startet das Programm wieder damit.
-- **Ladeanzeige beim Start:** Gleich nach dem Doppelklick erscheint „MeineAufgaben startet …“,
+- **Ladeanzeige beim Start:** Gleich nach dem Doppelklick erscheint „Meine Aufgaben startet …“,
   bis das Programmfenster da ist. Vor allem der erste Start nach dem Hochfahren dauert einige
   Sekunden – jetzt sieht man sofort, dass etwas passiert.
+
+### Geändert
+
+- Das Programm heißt in Fenstertitel, Seitenleiste und Meldungen jetzt **Meine Aufgaben**
+  (mit Leerzeichen). Die Desktop-Verknüpfung und der Projektordner heißen weiter MeineAufgaben.
 
 ## [1.0.0] – 2026-12-06
 

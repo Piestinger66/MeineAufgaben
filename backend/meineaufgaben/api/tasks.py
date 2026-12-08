@@ -24,7 +24,7 @@ def list_tasks(plan_id: int, session: SessionDep) -> list[TaskOut]:
 
 @router.get("/my-tasks")
 def list_my_tasks(session: SessionDep) -> list[TaskOut]:
-    """Offene Aufgaben aller aktiven Pläne (Ansicht „Meine Aufgaben“)."""
+    """Offene Aufgaben aller aktiven Pläne (Ansicht „Übersicht“)."""
     return [TaskOut.model_validate(task) for task in task_service.list_open_tasks(session)]
 
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { listMyTasks } from './myTasks';
 
-describe('API für Meine Aufgaben', () => {
+describe('API für die Übersicht', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('listMyTasks', async () => {

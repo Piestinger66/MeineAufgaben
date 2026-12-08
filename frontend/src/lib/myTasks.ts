@@ -1,4 +1,4 @@
-// Ansicht „Meine Aufgaben“: offene Aufgaben aller Pläne nach Fälligkeit gruppieren – reine Logik.
+// Ansicht „Übersicht“: offene Aufgaben aller Pläne nach Fälligkeit gruppieren – reine Logik.
 import { PRIORITY_ORDER } from './tasks';
 import type { Task } from './types';
 import { weekRange } from './view';

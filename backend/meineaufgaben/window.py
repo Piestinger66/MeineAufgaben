@@ -260,7 +260,7 @@ def run_window(on_shown: Callable[[], None] | None = None) -> None:
     # Cookie und wird auf die Oberfläche umgeleitet. Nur dieses Fenster kennt das Geheimnis.
     token = new_session_token()
     window = webview.create_window(
-        "MeineAufgaben", session_url(port, token), width=1400, height=900, min_size=(900, 560)
+        "Meine Aufgaben", session_url(port, token), width=1400, height=900, min_size=(900, 560)
     )
     app = create_app(
         load_settings(), port=port, session_token=token, set_window_title=title_setter(window)

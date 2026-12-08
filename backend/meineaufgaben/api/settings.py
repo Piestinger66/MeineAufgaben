@@ -9,7 +9,7 @@ from meineaufgaben.services import settings as settings_service
 
 router = APIRouter(prefix="/api/settings", tags=["Einstellungen"])
 
-MY_TASKS_TITLE = "Meine Aufgaben"
+MY_TASKS_TITLE = "Übersicht"
 
 
 @router.get("/current-plan")

@@ -109,7 +109,7 @@ ViewMode = Literal["plan", "my_tasks"]
 
 
 class CurrentView(Input):
-    """Zuletzt offene Ansicht: ein Plan oder „Meine Aufgaben“."""
+    """Zuletzt offene Ansicht: ein Plan oder „Übersicht“."""
 
     view: ViewMode
 

@@ -1,4 +1,4 @@
-// API für die Ansicht „Meine Aufgaben“: offene Aufgaben aller aktiven Pläne.
+// API für die Ansicht „Übersicht“: offene Aufgaben aller aktiven Pläne.
 import type { Task } from '../types';
 import { request } from './client';
 

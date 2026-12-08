@@ -84,3 +84,7 @@ def test_watch_without_stdin_ends_splash_at_once():
     done = threading.Event()
     splash.watch_pipe(None, done)
     assert done.is_set()
+
+
+def test_message_uses_display_name():
+    assert splash.MESSAGE == "Meine Aufgaben startet …"

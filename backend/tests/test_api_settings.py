@@ -31,7 +31,7 @@ def test_current_plan_is_remembered_and_shown_in_title(client, make_plan, titles
     plan = make_plan()
     assert client.put(URL, json={"plan_id": plan["id"]}).json() == {"plan_id": plan["id"]}
     assert client.get(URL).json() == {"plan_id": plan["id"]}
-    assert titles[-1] == "Haushalt – MeineAufgaben"
+    assert titles[-1] == "Haushalt – Meine Aufgaben"
 
 
 def test_unknown_plan_is_not_remembered(client, make_plan):
@@ -43,7 +43,7 @@ def test_unknown_plan_is_not_remembered(client, make_plan):
 
 def test_no_plan_resets_title(client, titles):
     client.put(URL, json={"plan_id": None})
-    assert titles[-1] == "MeineAufgaben"
+    assert titles[-1] == "Meine Aufgaben"
 
 
 def test_deleted_plan_is_forgotten(client, make_plan):
@@ -58,9 +58,9 @@ def test_renaming_current_plan_updates_title(client, make_plan, titles):
     other = make_plan("Garten")
     client.put(URL, json={"plan_id": plan["id"]})
     client.patch(f"/api/plans/{other['id']}", json={"name": "Balkon"})
-    assert titles[-1] == "Haushalt – MeineAufgaben"
+    assert titles[-1] == "Haushalt – Meine Aufgaben"
     client.patch(f"/api/plans/{plan['id']}", json={"name": "Wohnung"})
-    assert titles[-1] == "Wohnung – MeineAufgaben"
+    assert titles[-1] == "Wohnung – Meine Aufgaben"
 
 
 THEME_URL = "/api/settings/theme"
@@ -143,16 +143,16 @@ def test_current_view_is_plan_at_start(client):
 def test_my_tasks_view_is_remembered_and_shown_in_title(client, titles):
     assert client.put(VIEW_URL, json={"view": "my_tasks"}).json() == {"view": "my_tasks"}
     assert client.get(VIEW_URL).json() == {"view": "my_tasks"}
-    assert titles[-1] == "Meine Aufgaben – MeineAufgaben"
+    assert titles[-1] == "Übersicht – Meine Aufgaben"
 
 
 def test_back_to_plan_view_shows_current_plan_in_title(client, make_plan, titles):
     plan = make_plan()
     client.put(URL, json={"plan_id": plan["id"]})
     client.put(VIEW_URL, json={"view": "my_tasks"})
-    assert titles[-1] == "Meine Aufgaben – MeineAufgaben"
+    assert titles[-1] == "Übersicht – Meine Aufgaben"
     client.put(VIEW_URL, json={"view": "plan"})
-    assert titles[-1] == "Haushalt – MeineAufgaben"
+    assert titles[-1] == "Haushalt – Meine Aufgaben"
 
 
 def test_opening_a_plan_switches_view_to_plan(client, make_plan):

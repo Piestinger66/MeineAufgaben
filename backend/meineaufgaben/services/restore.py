@@ -55,7 +55,7 @@ def _check_archive(archive: zipfile.ZipFile) -> None:
     if sum(info.file_size for info in infos) > MAX_UNPACKED_BYTES:
         raise DomainError("backup_too_large", "Die Sicherung ist entpackt zu groß.")
     if DB_ENTRY not in archive.namelist():
-        raise DomainError("invalid_backup", "Die Datei ist keine Sicherung von MeineAufgaben.")
+        raise DomainError("invalid_backup", "Die Datei ist keine Sicherung von Meine Aufgaben.")
 
 
 def _read_only(db_path: Path) -> sqlite3.Connection:
@@ -86,7 +86,7 @@ def _check_database(db_path: Path) -> None:
             "invalid_backup", "Die Datenbank in der Sicherung ist beschädigt."
         ) from exc
     if not REQUIRED_TABLES <= tables:
-        raise DomainError("invalid_backup", "Die Datei ist keine Sicherung von MeineAufgaben.")
+        raise DomainError("invalid_backup", "Die Datei ist keine Sicherung von Meine Aufgaben.")
     if foreign_code:
         raise DomainError("invalid_backup", UNEXPECTED_STRUCTURE)
 
@@ -99,7 +99,7 @@ def prepare_restore(zip_path: Path, work_dir: Path) -> Path:
         archive = zipfile.ZipFile(zip_path)
     except (zipfile.BadZipFile, OSError) as exc:
         raise DomainError(
-            "invalid_backup", "Die Datei ist keine Sicherung von MeineAufgaben (kein ZIP-Archiv)."
+            "invalid_backup", "Die Datei ist keine Sicherung von Meine Aufgaben (kein ZIP-Archiv)."
         ) from exc
     db_path = work_dir / DB_ENTRY  # fester Name, unabhängig vom Inhalt des Archivs
     with archive:

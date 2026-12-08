@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Eintrag „Meine Aufgaben“, darunter die Pläne; archivierte eingeklappt unten.
+  // Eintrag „Übersicht“, darunter die Pläne; archivierte eingeklappt unten.
   import { colorCss } from '../lib/colors';
   import { L } from '../lib/labels.de';
   import { NAME_MAX } from '../lib/limits';

@@ -1,4 +1,4 @@
-# MeineAufgaben – Anleitung
+# Meine Aufgaben – Anleitung
 
 Diese Anleitung beschreibt Version 1.0.
 
@@ -7,7 +7,7 @@ Diese Anleitung beschreibt Version 1.0.
 Doppelklick auf **MeineAufgaben** auf dem Desktop. Beim ersten Start oder nach einer
 Aktualisierung baut das Programm zuerst die Oberfläche, das kann einige Sekunden dauern.
 
-Bis das Programmfenster da ist, zeigt ein kleines Fenster „MeineAufgaben startet …“. Der
+Bis das Programmfenster da ist, zeigt ein kleines Fenster „Meine Aufgaben startet …“. Der
 erste Start nach dem Hochfahren des PCs dauert länger als die folgenden, weil Windows die
 Programmdateien erst von der Festplatte lesen und vom Virenschutz prüfen lassen muss.
 
@@ -24,7 +24,7 @@ startet](#wenn-das-programm-nicht-startet).
 Ein Plan sammelt die Aufgaben zu einem Thema, etwa „Haushalt“ oder „Garten“. Links in der
 Seitenleiste stehen alle Pläne. Mit **+ Neuer Plan** legst du einen an: Namen eingeben, Enter
 drücken. Ein Klick auf einen Plan öffnet ihn. Beim nächsten Start ist der zuletzt geöffnete
-Plan wieder da (oder [Meine Aufgaben](#meine-aufgaben), falls das zuletzt offen war), und sein
+Plan wieder da (oder die [Übersicht](#übersicht), falls das zuletzt offen war), und sein
 Name steht im Fenstertitel.
 
 Das kleine Dreieck neben dem Plannamen öffnet das **Planmenü**:
@@ -116,12 +116,12 @@ Im Board ist das Ziehen dann aus, damit nichts zwischen ausgeblendete Aufgaben r
 **Filter und Suche löschen** zeigt wieder alles. Eine neu angelegte Aufgabe bleibt sichtbar,
 bis du Filter oder Suche änderst.
 
-Ansicht, Filter und Sortierung merkt sich MeineAufgaben **je Plan**, auch nach einem Neustart.
+Ansicht, Filter und Sortierung merkt sich Meine Aufgaben **je Plan**, auch nach einem Neustart.
 Die Suche beginnt jedes Mal leer.
 
-## Meine Aufgaben
+## Übersicht
 
-**Meine Aufgaben** ganz oben in der Seitenleiste zeigt, was ansteht: alle offenen Aufgaben aus
+Die **Übersicht** ganz oben in der Seitenleiste zeigt, was ansteht: alle offenen Aufgaben aus
 allen Plänen auf einen Blick. Aufgaben aus archivierten Plänen und erledigte Aufgaben erscheinen
 hier nicht.
 
@@ -148,13 +148,13 @@ die Aufgabe gehört (Farbpunkt und Name).
   Gruppen ersetzen den Fälligkeitsfilter.
 - **Neue Aufgaben** legst du im Plan an, denn nur dort ist klar, in welchen Bucket sie gehört.
 
-War „Meine Aufgaben“ zuletzt offen, startet MeineAufgaben beim nächsten Mal wieder damit.
+War die Übersicht zuletzt offen, startet Meine Aufgaben beim nächsten Mal wieder damit.
 
 ## Tastenkürzel
 
-- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle); in „Meine Aufgaben“
+- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle); in der Übersicht
   ohne Wirkung
-- **/** – in die Suche springen (auch in „Meine Aufgaben“)
+- **/** – in die Suche springen (auch in der Übersicht)
 
 Beides wirkt nicht, während du in ein Feld tippst.
 
@@ -177,7 +177,7 @@ Daten schützt, steht in [sicherheit.md](sicherheit.md).
 
 ## Sicherungen
 
-MeineAufgaben sichert deine Daten **automatisch**:
+Meine Aufgaben sichert deine Daten **automatisch**:
 
 - **beim Start**, höchstens einmal am Tag. Die neuesten 14 dieser Sicherungen bleiben, ältere
   löscht das Programm selbst.
@@ -216,7 +216,7 @@ unberührt.
 
 ## Wenn das Programm nicht startet
 
-- **„MeineAufgaben ist bereits geöffnet“:** Das Programm läuft schon, schau in die
+- **„Meine Aufgaben ist bereits geöffnet“:** Das Programm läuft schon, schau in die
   Taskleiste. Es kann immer nur einmal gleichzeitig laufen.
 - **Eine andere Fehlermeldung:** Die Einzelheiten stehen in `data\logs\start.log`. Diese
   Datei hilft bei der Fehlersuche.

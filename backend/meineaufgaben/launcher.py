@@ -158,7 +158,7 @@ def message_box_flags(icon: int) -> int:
 def _message_box(message: str, icon: int) -> None:
     import ctypes
 
-    ctypes.windll.user32.MessageBoxW(None, message, "MeineAufgaben", message_box_flags(icon))
+    ctypes.windll.user32.MessageBoxW(None, message, "Meine Aufgaben", message_box_flags(icon))
 
 
 def show_error(message: str) -> None:
@@ -276,7 +276,7 @@ $link.TargetPath = $env:MA_TARGET
 $link.Arguments = $env:MA_ARGS
 $link.WorkingDirectory = $env:MA_WORKDIR
 $link.IconLocation = $env:MA_ICON
-$link.Description = 'MeineAufgaben starten'
+$link.Description = 'Meine Aufgaben starten'
 $link.Save()
 Write-Output $path
 """

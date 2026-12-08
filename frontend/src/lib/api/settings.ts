@@ -1,5 +1,5 @@
 // API für Einstellungen: Darstellung, gemerkte Ansicht je Plan und zuletzt offene Ansicht
-// (Plan oder „Meine Aufgaben“).
+// (Plan oder „Übersicht“).
 import type { PlanView, Theme, ViewMode } from '../types';
 import { request } from './client';
 

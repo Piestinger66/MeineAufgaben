@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Ansicht „Meine Aufgaben“: offene Aufgaben aller aktiven Pläne nach Fälligkeit.
+  // Ansicht „Übersicht“: offene Aufgaben aller aktiven Pläne nach Fälligkeit.
   // Eigener Zustand; Löschen läuft über den gemeinsamen PendingDelete der App.
   import { onMount } from 'svelte';
   import MyTaskRow from './MyTaskRow.svelte';

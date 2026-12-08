@@ -21,7 +21,7 @@ LOCK_NAME = "meineaufgaben.lock"
 # holen kann. Eigene Datei, weil Windows den gesperrten Bereich der Sperrdatei nicht lesen lässt.
 PID_NAME = "meineaufgaben.pid"
 ALREADY_RUNNING_MESSAGE = (
-    "MeineAufgaben ist bereits geöffnet (siehe Taskleiste).\n"
+    "Meine Aufgaben ist bereits geöffnet (siehe Taskleiste).\n"
     "Das Programm kann immer nur einmal gleichzeitig laufen."
 )
 

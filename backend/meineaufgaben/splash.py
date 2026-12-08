@@ -1,4 +1,4 @@
-"""Ladeanzeige „MeineAufgaben startet …“ für die Zeit bis zum Programmfenster.
+"""Ladeanzeige „Meine Aufgaben startet …“ für die Zeit bis zum Programmfenster.
 
 Der erste Start nach dem Hochfahren dauert einige Sekunden (Dateicache leer, Virenscanner,
 .NET/WebView2 laden). Damit man sofort sieht, dass etwas passiert, öffnet der Starter als
@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
 
-MESSAGE = "MeineAufgaben startet …"
+MESSAGE = "Meine Aufgaben startet …"
 MAX_SECONDS = 120  # Notbremse, falls die Leitung aus irgendeinem Grund offen bleibt
 CLOSE_WAIT = 2.0
 
@@ -84,7 +84,7 @@ def show() -> None:  # pragma: no cover – echtes Fenster, von Hand geprüft
     threading.Thread(target=watch_pipe, args=(sys.stdin, done), daemon=True).start()
 
     root = tk.Tk()
-    root.title("MeineAufgaben")
+    root.title("Meine Aufgaben")
     root.overrideredirect(True)  # ohne Titelleiste
     root.attributes("-topmost", True)
     try:

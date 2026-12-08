@@ -23,7 +23,7 @@ def list_tasks(session: Session, plan_id: int) -> list[Task]:
 
 
 def list_open_tasks(session: Session) -> list[Task]:
-    """Offene Aufgaben aller nicht archivierten Pläne – Ansicht „Meine Aufgaben“.
+    """Offene Aufgaben aller nicht archivierten Pläne – Ansicht „Übersicht“.
     Nach Fälligkeit sortiert, ohne Datum zuletzt; die Feinsortierung macht das Frontend."""
     query = (
         select(Task)

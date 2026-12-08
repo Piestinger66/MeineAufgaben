@@ -1,4 +1,4 @@
-// Aufgabe löschen mit „Rückgängig“ – gemeinsam für Plan und „Meine Aufgaben“. Es wartet im
+// Aufgabe löschen mit „Rückgängig“ – gemeinsam für Plan und „Übersicht“. Es wartet im
 // ganzen Programm höchstens eine Löschung; flushOnLeave leert genau diese eine Stelle.
 import { DelayedAction } from './delayed';
 

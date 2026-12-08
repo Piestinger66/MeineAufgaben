@@ -64,7 +64,7 @@
   let addRequest = $state(0);
   let toolbar = $state<ReturnType<typeof Toolbar>>();
 
-  // Was im Hauptbereich steht: ein Plan oder die plan-übergreifende Ansicht „Meine Aufgaben“.
+  // Was im Hauptbereich steht: ein Plan oder die plan-übergreifende Ansicht „Übersicht“.
   let mode = $state<ViewMode>('plan');
   let myTasks = $state<ReturnType<typeof MyTasks>>();
 
@@ -111,7 +111,7 @@
   }
 
   async function openPlan(id: number | null) {
-    // Ein wartendes Löschen erst abschließen: Kommt es aus „Meine Aufgaben“, kann die Aufgabe
+    // Ein wartendes Löschen erst abschließen: Kommt es aus „Übersicht“, kann die Aufgabe
     // zu dem Plan gehören, der gleich geladen wird – sonst stünde sie dort noch als Karte.
     await deletion.flush();
     mode = 'plan';

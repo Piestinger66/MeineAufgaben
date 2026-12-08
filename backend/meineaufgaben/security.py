@@ -103,7 +103,7 @@ class OriginMiddleware:
                 )
             elif headers.get(APP_HEADER.lower().encode()) != b"1":
                 response = _forbidden(
-                    "missing_app_header", "Ändernde Anfragen sind nur aus MeineAufgaben erlaubt."
+                    "missing_app_header", "Ändernde Anfragen sind nur aus Meine Aufgaben erlaubt."
                 )
             if response is not None:
                 await response(scope, receive, send)
@@ -203,7 +203,7 @@ class SessionMiddleware:
                 content={
                     "detail": {
                         "code": "no_session",
-                        "message": "Keine gültige Sitzung – bitte MeineAufgaben neu starten.",
+                        "message": "Keine gültige Sitzung – bitte Meine Aufgaben neu starten.",
                     }
                 },
             )

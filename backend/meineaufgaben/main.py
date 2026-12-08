@@ -66,7 +66,7 @@ def create_app(
         yield
         engine.dispose()
 
-    app = FastAPI(title="MeineAufgaben", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="Meine Aufgaben", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = sessionmaker(engine, expire_on_commit=False)
@@ -128,7 +128,7 @@ def create_app(
                 content={
                     "detail": {
                         "code": "invalid_session_token",
-                        "message": "Ungültige Anmelde-Adresse – bitte MeineAufgaben neu starten.",
+                        "message": "Ungültige Anmelde-Adresse – bitte Meine Aufgaben neu starten.",
                     }
                 },
             )

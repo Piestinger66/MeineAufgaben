@@ -105,7 +105,7 @@ def copy_db_entry(archive: zipfile.ZipFile, target: Path, max_bytes: int) -> Non
     wird; über max_bytes bricht das Kopieren ab."""
     info = archive.getinfo(DB_ENTRY)
     if info.compress_type not in SAFE_COMPRESSION:
-        raise DomainError("invalid_backup", "Die Datei ist keine Sicherung von MeineAufgaben.")
+        raise DomainError("invalid_backup", "Die Datei ist keine Sicherung von Meine Aufgaben.")
     written = 0
     with archive.open(info) as source, open(target, "wb") as destination:
         while chunk := source.read(_CHUNK):

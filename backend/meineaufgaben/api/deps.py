@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
-APP_NAME = "MeineAufgaben"
+APP_NAME = "Meine Aufgaben"
 
 
 def get_session(request: Request) -> Iterator[Session]:

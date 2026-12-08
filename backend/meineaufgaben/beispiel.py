@@ -216,7 +216,9 @@ def main() -> None:
         with single_instance(settings.data_dir):
             run(settings)
     except AlreadyRunning:
-        sys.exit("MeineAufgaben läuft mit diesem Datenordner. Bitte das Programm vorher schließen.")
+        sys.exit(
+            "Meine Aufgaben läuft mit diesem Datenordner. Bitte das Programm vorher schließen."
+        )
     except DomainError as exc:
         sys.exit(exc.message)
 

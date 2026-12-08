@@ -1,4 +1,4 @@
-"""Ansicht „Meine Aufgaben“: offene Aufgaben aller nicht archivierten Pläne."""
+"""Ansicht „Übersicht“: offene Aufgaben aller nicht archivierten Pläne."""
 
 import time
 from datetime import date

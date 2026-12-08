@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Zeile in „Meine Aufgaben“. Der Kreis hakt ab, der Titel öffnet die Details.
+  // Zeile in „Übersicht“. Der Kreis hakt ab, der Titel öffnet die Details.
   // Darstellung wie die Karte im Board (TaskCard), dazu Farbpunkt und Name des Plans.
   import { colorCss } from '../lib/colors';
   import { L } from '../lib/labels.de';

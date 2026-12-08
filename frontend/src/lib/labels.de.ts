@@ -16,7 +16,7 @@ export const COLOR_LABELS: Record<ColorKey, string> = {
 };
 
 export const L = {
-  appName: 'MeineAufgaben',
+  appName: 'Meine Aufgaben',
   version: (version: string) => `Version ${version}`,
 
   plans: 'Pläne',
@@ -26,7 +26,7 @@ export const L = {
   archivedPlans: (count: number) => `Archiviert (${count})`,
   noPlanSelected: 'Lege links einen Plan an oder wähle einen aus.',
 
-  myTasks: 'Meine Aufgaben',
+  myTasks: 'Übersicht',
   dueGroups: {
     overdue: 'Überfällig',
     today: 'Heute',
@@ -144,7 +144,7 @@ export const L = {
     other: 'Automatisch',
   },
   backupsHint:
-    'Beim Start sichert MeineAufgaben einmal am Tag automatisch (die letzten 14 bleiben) und vor jedem Update.',
+    'Beim Start sichert Meine Aufgaben einmal am Tag automatisch (die letzten 14 bleiben) und vor jedem Update.',
   restore: 'Wiederherstellen',
   restoreNamed: (created: string, reason: string) =>
     `Stand vom ${created} (${reason}) wiederherstellen`,
@@ -179,7 +179,7 @@ export const L = {
 
   errors: {
     unknown: 'Unbekannter Fehler.',
-    network: 'Keine Verbindung zum Programm – bitte MeineAufgaben neu starten.',
+    network: 'Keine Verbindung zum Programm – bitte Meine Aufgaben neu starten.',
     status: (status: number) => `Fehler ${status} vom Programm.`,
   },
 } as const;
