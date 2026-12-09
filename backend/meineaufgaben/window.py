@@ -31,6 +31,15 @@ from meineaufgaben.instance import (
     single_instance,
 )
 from meineaufgaben.main import create_app
+from meineaufgaben.placement import (
+    Placement,
+    WindowPlacement,
+    apply_placement,
+    load_placement,
+    placement_path,
+    read_placement,
+    save_placement,
+)
 from meineaufgaben.security import new_session_token, session_url
 
 logger = logging.getLogger(__name__)
@@ -140,6 +149,8 @@ def _windows_user32():
             boolean,
         ),
         "IsWindowVisible": ([hwnd], boolean),
+        "GetWindowPlacement": ([hwnd, ctypes.POINTER(WindowPlacement)], boolean),
+        "SetWindowPlacement": ([hwnd, ctypes.POINTER(WindowPlacement)], boolean),
     }
     for name, (args, result) in signatures.items():
         function = getattr(user32, name)
@@ -201,6 +212,71 @@ def front_when_shown(window, on_shown: Callable[[], None] | None = None) -> None
             on_shown()
 
 
+# --- Fensterposition merken (Details in placement.py) ----------------------------------
+
+DEFAULT_SIZE = (1400, 900)
+MIN_SIZE = (900, 560)
+
+
+def window_options(placement: Placement | None) -> dict:
+    """Argumente für create_window. Mit gespeicherter Lage: x/y schalten pywebview von
+    „mittig“ auf „manuell“ um (die genaue Lage setzt danach restore_placement)."""
+    options = {"width": DEFAULT_SIZE[0], "height": DEFAULT_SIZE[1], "min_size": MIN_SIZE}
+    if placement is not None:
+        options.update(x=placement.left, y=placement.top, maximized=placement.maximized)
+    return options
+
+
+def _native_hwnd(window) -> int:
+    """Handle des WinForms-Fensters hinter pywebview; 0, wenn es (noch) keins gibt."""
+    try:
+        return int(window.native.Handle.ToInt64())
+    except Exception:
+        return 0
+
+
+def restore_placement(window, placement: Placement, user32_factory=None) -> Callable[[], None]:
+    """Haken für window.events.before_show: läuft im Fenster-Thread, nachdem das Fenster
+    angelegt, aber bevor es gezeigt wird – es erscheint also gleich an der richtigen Stelle."""
+    user32_factory = user32_factory or _windows_user32
+
+    def before_show() -> None:
+        try:
+            if apply_placement(user32_factory(), _native_hwnd(window), placement) and (
+                placement.maximized
+            ):
+                # SetWindowPlacement setzt den Zustand des WinForms-Fensters auf „normal“
+                # zurück – „maximiert“ aus create_window daher erneut setzen.
+                _maximize_native(window)
+        except Exception:
+            logger.exception("Fensterposition konnte nicht wiederhergestellt werden")
+
+    return before_show
+
+
+def _maximize_native(window) -> None:
+    from System.Windows.Forms import FormWindowState  # pythonnet, nur unter Windows
+
+    window.native.WindowState = FormWindowState.Maximized
+
+
+def remember_placement(window, path, user32_factory=None) -> Callable[[], None]:
+    """Haken für window.events.closing: Lage merken, solange das Fenster noch existiert.
+    Gibt nichts zurück – das Schließen hält er nie auf."""
+    user32_factory = user32_factory or _windows_user32
+
+    def on_closing() -> None:
+        try:
+            placement = read_placement(user32_factory(), _native_hwnd(window))
+        except Exception:
+            logger.exception("Fensterposition konnte nicht gelesen werden")
+            return
+        if placement is not None:
+            save_placement(path, placement)
+
+    return on_closing
+
+
 def title_setter(window) -> Callable[[str], None]:
     """Fenstertitel setzen, ohne zu blockieren: pywebview wartet beim Setzen, bis das Fenster
     geladen ist – der erste Aufruf kommt aber schon aus create_app, VOR webview.start."""
@@ -259,11 +335,14 @@ def run_window(on_shown: Callable[[], None] | None = None) -> None:
     # Sitzungsgeheimnis: Das Fenster öffnet die Anmelde-Adresse, bekommt dort das
     # Cookie und wird auf die Oberfläche umgeleitet. Nur dieses Fenster kennt das Geheimnis.
     token = new_session_token()
+    settings = load_settings()
+    saved_placement = placement_path(settings.data_dir)
+    placement = load_placement(saved_placement)
     window = webview.create_window(
-        "Meine Aufgaben", session_url(port, token), width=1400, height=900, min_size=(900, 560)
+        "Meine Aufgaben", session_url(port, token), **window_options(placement)
     )
     app = create_app(
-        load_settings(), port=port, session_token=token, set_window_title=title_setter(window)
+        settings, port=port, session_token=token, set_window_title=title_setter(window)
     )
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -275,6 +354,10 @@ def run_window(on_shown: Callable[[], None] | None = None) -> None:
         time.sleep(0.05)
 
     set_app_user_model_id(_windows_shell32())
+    if placement is not None:
+        window.events.before_show += restore_placement(window, placement)
+    # vor flush_before_close: merken, solange das Fenster noch steht
+    window.events.closing += remember_placement(window, saved_placement)
     window.events.closing += flush_before_close(window)
     # blockiert, bis das Fenster geschlossen wird; front_when_shown läuft daneben im Thread
     webview.start(front_when_shown, (window, on_shown), icon=str(ICON_PATH))

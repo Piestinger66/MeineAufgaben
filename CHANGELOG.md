@@ -6,6 +6,13 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Fensterposition merken:** Das Programmfenster öffnet mit der Größe und Position vom letzten
+  Beenden, auch maximiert. Fehlt der damalige Monitor, holt Windows das Fenster auf den
+  Bildschirm zurück. Gespeichert wird in `<Datenordner>\fenster.json`; wer die Datei löscht,
+  bekommt wieder die Standardgröße in der Bildschirmmitte.
+
 ## [1.2.0] – 2026-12-08
 
 ### Neu
