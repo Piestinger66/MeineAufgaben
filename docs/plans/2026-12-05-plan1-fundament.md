@@ -8,7 +8,7 @@
 **Ziel:** Ein leeres, sicheres Programmfenster „MeineAufgaben“, das per Desktop-Verknüpfung
 startet. Darunter liegen das vollständige Datenbankschema, die Tests und die CI.
 
-**Architektur:** Wie Ahnengrün (`C:\Users\piest\ClaudeProjekte\Stammbaum`): Ein FastAPI-Server
+**Architektur:** Wie Ahnengrün (`~\ClaudeProjekte\Stammbaum`): Ein FastAPI-Server
 läuft nur auf `127.0.0.1`, die Svelte-5-Oberfläche erscheint im pywebview-Fenster. Bausteine
 ohne fachliche Unterschiede (Doppelstart-Sperre, Fenster, Launcher) werden **kopiert und
 umbenannt**. Abweichend von Ahnengrün ist die Origin-Prüfung **strikt**: Erlaubt ist nur der
@@ -651,7 +651,7 @@ class SessionMiddleware:
 - [ ] **Schritt 1: Test kopieren und umbenennen** (zuerst den Test – er muss fehlschlagen)
 
 ```powershell
-$src = "C:\Users\piest\ClaudeProjekte\Stammbaum\backend"
+$src = "$HOME\ClaudeProjekte\Stammbaum\backend"
 (Get-Content "$src\tests\test_instance.py" -Raw) -replace 'stammbaum', 'meineaufgaben' |
   Set-Content backend\tests\test_instance.py -Encoding utf8NoBOM
 ```
@@ -1680,7 +1680,7 @@ Danach darf `C:\Temp\meineaufgaben-test\sitzung.url` nicht mehr existieren.
 - [ ] **Schritt 1: Test kopieren** (muss zuerst fehlschlagen)
 
 ```powershell
-$src = "C:\Users\piest\ClaudeProjekte\Stammbaum\backend"
+$src = "$HOME\ClaudeProjekte\Stammbaum\backend"
 (Get-Content "$src\tests\test_window.py" -Raw) `
   -replace 'stammbaum', 'meineaufgaben' -replace 'Ahnengrün', 'MeineAufgaben' |
   Set-Content backend\tests\test_window.py -Encoding utf8NoBOM
@@ -1849,7 +1849,7 @@ export default mount(App, { target: document.getElementById('app')! });
 - [ ] **Schritt 5: Konfigurationsdateien kopieren**
 
 ```powershell
-$fe = "C:\Users\piest\ClaudeProjekte\Stammbaum\frontend"
+$fe = "$HOME\ClaudeProjekte\Stammbaum\frontend"
 Copy-Item "$fe\svelte.config.js", "$fe\tsconfig.json", "$fe\tsconfig.app.json", "$fe\tsconfig.node.json" frontend\
 ```
 
@@ -2158,7 +2158,7 @@ existiert.
 - Neu: `.github/dependabot.yml` ← Kopie aus Ahnengrün, unverändert
 
 ```powershell
-$sb = "C:\Users\piest\ClaudeProjekte\Stammbaum\.github"
+$sb = "$HOME\ClaudeProjekte\Stammbaum\.github"
 New-Item -ItemType Directory -Force .github\workflows | Out-Null
 (Get-Content "$sb\workflows\tests.yml" -Raw) -replace 'stammbaum tests', 'meineaufgaben tests' `
   -replace 'Ahnengrün', 'MeineAufgaben' |
