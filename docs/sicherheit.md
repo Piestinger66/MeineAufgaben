@@ -19,7 +19,7 @@ Prüfkette:
 - nur ZIP mit `stored`/`deflated` und Größenlimit beim Entpacken
 - keine Trigger oder Views (unabhängig von Groß-/Kleinschreibung)
 - `trusted_schema=OFF`
-- Schemavergleich und `foreign_key_check`
+- Integritätstest der Datenbank (`integrity_check`), Schemavergleich und `foreign_key_check`
 
 In die Live-Datenbank kommen nur die Zeilen der eigenen Tabellen, das Schema baut die eigene
 Migration frisch auf.
@@ -28,14 +28,17 @@ Links an Aufgaben öffnet der Server mit dem Windows-Standardprogramm. Weil Wind
 Programme starten würde, gilt eine Positivliste: Webadressen, `onenote:`-Links, bekannte
 Dokumenttypen und vorhandene Ordner. Netzwerkpfade sind gesperrt, weil schon der Zugriff die
 Windows-Anmeldung an einen fremden Server senden kann. Aus demselben Grund dürfen
-`onenote:`-Links nur auf OneDrive, SharePoint Online oder ein lokales Laufwerk zeigen. Geprüft wird beim Speichern und erneut
-vor jedem Öffnen, damit auch Links aus einer fremden Sicherung nicht durchrutschen. Die
-Oberfläche übergibt nur die Nummer des Links, nie ein Ziel. Adressen einzelner Mails auf
-`mail.proton.me` gehen an die Proton-App; den Aufruf baut das Programm selbst aus der geprüften
-Kennung, gespeicherte `proton-inbox:`-Adressen lehnt es ab.
+`onenote:`-Links nur auf OneDrive, SharePoint Online oder ein lokales Laufwerk zeigen.
 
-Das Programm ruft keine Shell auf. Unterprozesse (Frontend-Build, Desktop-Verknüpfung) laufen
-mit festen Argumentlisten ohne Benutzereingaben.
+Geprüft wird beim Speichern und erneut vor jedem Öffnen, damit auch Links aus einer fremden
+Sicherung nicht durchrutschen. Die Oberfläche übergibt nur die Nummer des Links, nie ein Ziel.
+Adressen einzelner Mails auf `mail.proton.me` gehen an die Proton-App; den Aufruf baut das
+Programm selbst aus der geprüften Kennung, gespeicherte `proton-inbox:`-Adressen lehnt es ab.
+
+Unterprozesse (Frontend-Build, Ladeanzeige beim Start, Desktop-Verknüpfung) laufen mit festen
+Befehlen; Eingaben aus der Oberfläche fließen nie ein. Die Desktop-Verknüpfung legt ein festes
+PowerShell-Skript an. Es bekommt die Pfade über Umgebungsvariablen, damit Sonderzeichen darin
+das Skript nicht verändern können.
 
 ## Security-Scan vor Version 1.0
 
@@ -54,9 +57,25 @@ mit festen Argumentlisten ohne Benutzereingaben.
 
 Jede Korrektur ist durch einen Test abgesichert, der vorher fehlschlug.
 
+## Security-Scans seit Version 1.0
+
+Seit Version 1.0 prüft Claude Security nur noch die Änderungen, aufgeteilt nach Ordnern.
+
+| Datum | Geprüfte Änderungen | Stufe | Ergebnis |
+|---|---|---|---|
+| 2026-12-08 | `c0e90f2` bis `f5ccf2f` (Version 1.2.0) | *medium* | 0 Befunde |
+| 2026-12-19 | `f5ccf2f` bis `e645c5e` (kurz vor Version 1.3.0) | *low*, `domain` und `services` (Link-Logik) zusätzlich *medium* | 1 Befund (niedrig), behoben |
+
+Der Befund vom 2026-12-19: Die Prüfung der OneNote-Server ließ getarnte Namen durch, zum
+Beispiel `sharepoınt.com` mit „ı“ statt „i“. Seit `3c22ed3` gelten nur noch ASCII-Zeichen. Tests,
+die vorher fehlschlugen, sichern das ab; die Korrektur selbst wurde nicht erneut gescannt.
+
+Nicht untersucht wurden Tests, Dokumentation und Abhängigkeiten. Der nächste Scan beginnt bei
+`e645c5e`.
+
 ## Abhängigkeiten
 
-Stand 2026-12-06:
+Stand 2026-12-19:
 - `npm audit` im Frontend: 0 Lücken
 - `pip-audit` über die Sperrdatei des Backends: 0 Lücken
 - Dependabot-Warnmeldungen: 0 offen
