@@ -26,9 +26,15 @@ DOCUMENT_SUFFIXES = frozenset(
 )
 
 _DRIVE = re.compile(r"[a-z]:[\\/]", re.IGNORECASE)
-_ONENOTE = re.compile(r"onenote:(https://[^/\\]|/{0,3}[a-z]:[\\/]|#)", re.IGNORECASE)
+# OneNote verbindet sich selbst mit dem Server im Link, bei fremden oder internen Namen womöglich
+# samt Windows-Anmeldung. Darum nur die Server, auf denen Microsoft Notizbücher ablegt. Der „/“
+# direkt nach dem Namen schließt Anhängsel wie „@fremd.example“ und Ports aus.
+_ONENOTE_HOST = (
+    r"https://(?:(?:[a-z0-9-]+\.)*docs\.live\.net|onedrive\.live\.com|[a-z0-9-]+\.sharepoint\.com)/"
+)
+_ONENOTE = re.compile(rf"onenote:({_ONENOTE_HOST}|/{{0,3}}[a-z]:[\\/]|#)", re.IGNORECASE)
 _BASE_PATH = re.compile("base-path=", re.IGNORECASE)
-_BASE_PATH_VALUE = re.compile(r"https://[^/\\]|[a-z]:[\\/]", re.IGNORECASE)
+_BASE_PATH_VALUE = re.compile(rf"{_ONENOTE_HOST}|[a-z]:[\\/]", re.IGNORECASE)
 _FORBIDDEN_IN_PATH = re.compile(r'[<>"|?*:]')
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 # Unsichtbare Zeichen für die Schreibrichtung: Windows hängt sie beim Kopieren aus dem Dialog
@@ -99,7 +105,10 @@ def _onenote(value: str) -> Target:
         _BASE_PATH_VALUE.match(decoded, found.end()) for found in _BASE_PATH.finditer(decoded)
     )
     if not _ONENOTE.match(value) or "\\\\" in decoded or not bases_ok:
-        raise LinkError("Dieser OneNote-Link wird nicht unterstützt.")
+        raise LinkError(
+            "Dieser OneNote-Link wird nicht unterstützt. Erlaubt sind Notizbücher auf OneDrive, "
+            "SharePoint oder einem lokalen Laufwerk."
+        )
     return Target(value.translate(_URL_ESCAPES), is_path=False)
 
 

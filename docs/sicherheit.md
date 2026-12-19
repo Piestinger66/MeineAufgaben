@@ -27,7 +27,8 @@ Migration frisch auf.
 Links an Aufgaben öffnet der Server mit dem Windows-Standardprogramm. Weil Windows dabei auch
 Programme starten würde, gilt eine Positivliste: Webadressen, `onenote:`-Links, bekannte
 Dokumenttypen und vorhandene Ordner. Netzwerkpfade sind gesperrt, weil schon der Zugriff die
-Windows-Anmeldung an einen fremden Server senden kann. Geprüft wird beim Speichern und erneut
+Windows-Anmeldung an einen fremden Server senden kann. Aus demselben Grund dürfen
+`onenote:`-Links nur auf OneDrive, SharePoint Online oder ein lokales Laufwerk zeigen. Geprüft wird beim Speichern und erneut
 vor jedem Öffnen, damit auch Links aus einer fremden Sicherung nicht durchrutschen. Die
 Oberfläche übergibt nur die Nummer des Links, nie ein Ziel. Adressen einzelner Mails auf
 `mail.proton.me` gehen an die Proton-App; den Aufruf baut das Programm selbst aus der geprüften
