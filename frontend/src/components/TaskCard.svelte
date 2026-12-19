@@ -54,7 +54,7 @@
          gedrückt wird. Der Klick ohne Bewegung landet trotzdem beim Knopf. -->
     <button class="title" onclick={onopen}><span>{task.title}</span></button>
   </div>
-  {#if priorityIcon[task.priority] || task.progress === 'in_progress' || task.due_date || checklist.total}
+  {#if priorityIcon[task.priority] || task.progress === 'in_progress' || task.due_date || checklist.total || task.links.length}
     <div class="meta">
       {#if priorityIcon[task.priority]}
         <span
@@ -81,6 +81,13 @@
         <span title={L.checklistCount(checklist.done, checklist.total)}>
           <span class="sr-only">{L.checklistCount(checklist.done, checklist.total)}</span><span
             aria-hidden="true">☑ {checklist.done}/{checklist.total}</span
+          >
+        </span>
+      {/if}
+      {#if task.links.length}
+        <span title={L.linkCount(task.links.length)}>
+          <span class="sr-only">{L.linkCount(task.links.length)}</span><span aria-hidden="true"
+            >🔗 {task.links.length}</span
           >
         </span>
       {/if}

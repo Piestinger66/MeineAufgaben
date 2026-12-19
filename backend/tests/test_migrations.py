@@ -11,7 +11,16 @@ from sqlalchemy import inspect, text
 from meineaufgaben.db.migrate import alembic_config, head_revision, upgrade_to_head
 from meineaufgaben.db.models import Base
 
-TABLES = {"app_setting", "plan", "bucket", "label", "task", "task_label", "checklist_item"}
+TABLES = {
+    "app_setting",
+    "plan",
+    "bucket",
+    "label",
+    "task",
+    "task_label",
+    "checklist_item",
+    "task_link",
+}
 
 
 def test_fresh_database_has_all_tables(engine):

@@ -6,6 +6,15 @@ from meineaufgaben.config import Settings
 from meineaufgaben.db.migrate import upgrade_to_head
 from meineaufgaben.db.session import make_engine
 from meineaufgaben.main import create_app
+from meineaufgaben.services import links as link_service
+
+
+@pytest.fixture(autouse=True)
+def opened(monkeypatch):
+    """Kein Test öffnet wirklich ein Programm; die Liste zeigt, was geöffnet worden wäre."""
+    targets: list[str] = []
+    monkeypatch.setattr(link_service, "start", targets.append)
+    return targets
 
 
 @pytest.fixture

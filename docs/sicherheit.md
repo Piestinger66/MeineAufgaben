@@ -24,6 +24,15 @@ Prüfkette:
 In die Live-Datenbank kommen nur die Zeilen der eigenen Tabellen, das Schema baut die eigene
 Migration frisch auf.
 
+Links an Aufgaben öffnet der Server mit dem Windows-Standardprogramm. Weil Windows dabei auch
+Programme starten würde, gilt eine Positivliste: Webadressen, `onenote:`-Links, bekannte
+Dokumenttypen und vorhandene Ordner. Netzwerkpfade sind gesperrt, weil schon der Zugriff die
+Windows-Anmeldung an einen fremden Server senden kann. Geprüft wird beim Speichern und erneut
+vor jedem Öffnen, damit auch Links aus einer fremden Sicherung nicht durchrutschen. Die
+Oberfläche übergibt nur die Nummer des Links, nie ein Ziel. Adressen einzelner Mails auf
+`mail.proton.me` gehen an die Proton-App; den Aufruf baut das Programm selbst aus der geprüften
+Kennung, gespeicherte `proton-inbox:`-Adressen lehnt es ab.
+
 Das Programm ruft keine Shell auf. Unterprozesse (Frontend-Build, Desktop-Verknüpfung) laufen
 mit festen Argumentlisten ohne Benutzereingaben.
 

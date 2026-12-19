@@ -19,7 +19,7 @@ function task(fields: Partial<Task> = {}): Task {
   return {
     id: 1, uid: 'u', plan_id: 1, bucket_id: 1, title: 'Aufgabe', notes: '',
     progress: 'not_started', priority: 'medium', start_date: null, due_date: null,
-    sort_order: 0, completed_at: null, label_ids: [], checklist_items: [], recurrence: null,
+    sort_order: 0, completed_at: null, label_ids: [], checklist_items: [], links: [], recurrence: null,
     ...fields,
   };
 }

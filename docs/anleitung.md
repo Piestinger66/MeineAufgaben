@@ -88,6 +88,25 @@ und das Feld zeigt wieder den gespeicherten Wert. **✕** oder Esc schließt die
 den Datumsfeldern stellst du ein, ob sich die Aufgabe wiederholt – siehe
 [Wiederkehrende Aufgaben](#wiederkehrende-aufgaben).
 
+**Links:** **Link hinzufügen** speichert einen Verweis, auf Wunsch mit eigenem Namen. Ein Klick
+öffnet ihn im passenden Programm, ✎ ändert ihn, ✕ entfernt ihn. So kommt das Ziel hinein:
+
+- **Webseite:** Adresse mit `https://` einfügen.
+- **OneNote:** Rechtsklick auf Seite oder Absatz, Link kopieren, einfügen.
+- **E-Mail in Proton Mail:** Die Mail im Browser auf `mail.proton.me` öffnen und die Adresse aus
+  der Adresszeile einfügen (die Proton-App zeigt keine Adresse an). Der Klick öffnet die Mail in
+  der Proton-App, ohne installierte App im Browser. Bei mehreren Konten muss in der App das
+  Konto offen sein, zu dem die Mail gehört.
+- **E-Mail aus anderen Programmen:** Als Datei speichern (`.eml` oder `.msg`), im Explorer mit
+  Rechtsklick **Als Pfad kopieren**, einfügen. Windows braucht ein Programm, das solche Dateien
+  anzeigt, etwa Outlook oder Thunderbird. Proton Mail kann das nicht.
+- **Datei oder Ordner:** ebenfalls **Als Pfad kopieren**.
+
+Gespeichert wird nur der Verweis, nicht die Datei: Wird sie verschoben oder umbenannt, findet
+der Link sie nicht mehr, und in den Sicherungen ist sie nicht enthalten. Erlaubt sind E-Mails,
+PDF, Office-Dokumente, Texte und Bilder, aber keine Programme. Statt Netzwerkpfaden
+(`\\server\…`) ein verbundenes Laufwerk verwenden, etwa `Z:\…`.
+
 **Checkliste:** Eintrag eingeben, Enter. Das Kästchen hakt ab, das ✕ daneben löscht den
 Eintrag. Höchstens 20 Einträge je Aufgabe.
 

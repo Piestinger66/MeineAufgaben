@@ -54,6 +54,22 @@ describe('API für Aufgaben', () => {
       { done: true },
     ],
     ['deleteChecklistItem', () => api.deleteChecklistItem(9), 'DELETE', '/api/checklist/9', undefined],
+    [
+      'addLink',
+      () => api.addLink(7, { target: 'https://x.example', name: '' }),
+      'POST',
+      '/api/tasks/7/links',
+      { target: 'https://x.example', name: '' },
+    ],
+    [
+      'updateLink',
+      () => api.updateLink(9, { target: 'C:\\a.pdf', name: 'A' }),
+      'PATCH',
+      '/api/links/9',
+      { target: 'C:\\a.pdf', name: 'A' },
+    ],
+    ['deleteLink', () => api.deleteLink(9), 'DELETE', '/api/links/9', undefined],
+    ['openLink', () => api.openLink(9), 'POST', '/api/links/9/open', undefined],
   ] as const)('%s', async (_name, call, method, url, body) => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);

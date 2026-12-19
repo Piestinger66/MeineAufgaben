@@ -1,4 +1,4 @@
-"""Aufgaben und ihre Checklisten."""
+"""Aufgaben mit ihren Checklisten und Links."""
 
 from fastapi import APIRouter
 
@@ -6,6 +6,8 @@ from meineaufgaben.api.deps import SessionDep
 from meineaufgaben.schemas import (
     ChecklistCreate,
     ChecklistUpdate,
+    LinkCreate,
+    LinkUpdate,
     TaskCreate,
     TaskOrder,
     TaskOut,
@@ -13,6 +15,7 @@ from meineaufgaben.schemas import (
     TaskUpdateOut,
 )
 from meineaufgaben.services import checklist as checklist_service
+from meineaufgaben.services import links as link_service
 from meineaufgaben.services import tasks as task_service
 
 router = APIRouter(prefix="/api", tags=["Aufgaben"])
@@ -70,3 +73,24 @@ def update_checklist_item(item_id: int, data: ChecklistUpdate, session: SessionD
 @router.delete("/checklist/{item_id}")
 def delete_checklist_item(item_id: int, session: SessionDep) -> TaskOut:
     return TaskOut.model_validate(checklist_service.delete_item(session, item_id))
+
+
+@router.post("/tasks/{task_id}/links", status_code=201)
+def add_link(task_id: int, data: LinkCreate, session: SessionDep) -> TaskOut:
+    return TaskOut.model_validate(link_service.add_link(session, task_id, data))
+
+
+@router.patch("/links/{link_id}")
+def update_link(link_id: int, data: LinkUpdate, session: SessionDep) -> TaskOut:
+    return TaskOut.model_validate(link_service.update_link(session, link_id, data))
+
+
+@router.delete("/links/{link_id}")
+def delete_link(link_id: int, session: SessionDep) -> TaskOut:
+    return TaskOut.model_validate(link_service.delete_link(session, link_id))
+
+
+@router.post("/links/{link_id}/open", status_code=204)
+def open_link(link_id: int, session: SessionDep) -> None:
+    """Nimmt nur die Nummer, nie ein Ziel: Geöffnet wird allein, was gespeichert ist."""
+    link_service.open_link(session, link_id)

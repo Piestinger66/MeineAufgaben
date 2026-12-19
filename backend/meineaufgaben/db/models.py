@@ -26,6 +26,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from meineaufgaben.domain.links import TARGET_MAX
 from meineaufgaben.domain.recurrence import RecurUnit, mask_to_days
 
 # Feste Namen für Constraints – nötig, damit Alembic sie bei späteren Tabellen-Umbauten
@@ -212,6 +213,12 @@ class Task(Base):
         passive_deletes=True,
         order_by="ChecklistItem.sort_order",
     )
+    links: Mapped[list["TaskLink"]] = relationship(
+        back_populates="task",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="TaskLink.sort_order",
+    )
 
     @property
     def label_ids(self) -> list[int]:
@@ -242,3 +249,18 @@ class ChecklistItem(Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
     task: Mapped[Task] = relationship(back_populates="checklist_items")
+
+
+class TaskLink(Base):
+    """Verweis auf Webseite, OneNote-Notiz, Datei oder Ordner (Plan 9). target ist beim
+    Speichern geprüft, wird aber vor jedem Öffnen erneut geprüft (services/links.py)."""
+
+    __tablename__ = "task_link"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("task.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(TITLE_MAX), default="")  # leer = aus dem Ziel
+    target: Mapped[str] = mapped_column(String(TARGET_MAX))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+    task: Mapped[Task] = relationship(back_populates="links")

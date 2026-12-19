@@ -31,6 +31,7 @@ function task(id: number, fields: Partial<Task> = {}): Task {
     completed_at: null,
     label_ids: [],
     checklist_items: [],
+    links: [],
     recurrence: null,
     ...fields,
   };

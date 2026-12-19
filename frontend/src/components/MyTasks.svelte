@@ -11,7 +11,7 @@
   import { groupByDue } from '../lib/myTasks';
   import type { PendingDelete } from '../lib/pendingDelete.svelte';
   import { applyUpdate, orderWithTaskOnTop, toggleCompleted } from '../lib/tasks';
-  import type { ChecklistChanges, PlanDetail, PlanSummary, Task, TaskChanges } from '../lib/types';
+  import type { ChecklistChanges, LinkInput, PlanDetail, PlanSummary, Task, TaskChanges } from '../lib/types';
   import { matchesSearch } from '../lib/view';
 
   interface Props {
@@ -133,6 +133,23 @@
   const checklistDelete = (itemId: number) =>
     attempt(async () => replaceTask(await taskApi.deleteChecklistItem(itemId)));
 
+  const openLink = (linkId: number) => attempt(() => taskApi.openLink(linkId));
+  /** true, wenn gespeichert – sonst behält das Formular die Eingabe. */
+  async function saveLink(taskId: number, linkId: number | null, input: LinkInput) {
+    let saved = false;
+    await attempt(async () => {
+      replaceTask(
+        linkId === null
+          ? await taskApi.addLink(taskId, input)
+          : await taskApi.updateLink(linkId, input),
+      );
+      saved = true;
+    });
+    return saved;
+  }
+  const deleteLink = (linkId: number) =>
+    attempt(async () => replaceTask(await taskApi.deleteLink(linkId)));
+
   function deleteTask(task: Task) {
     closeDetails();
     deletion.schedule(task.id, L.taskDeleted(task.title), () => {
@@ -208,6 +225,10 @@
         onchecklistadd={(text) => openTask && checklistAdd(openTask.id, text)}
         onchecklistupdate={checklistUpdate}
         onchecklistdelete={checklistDelete}
+        onlinkopen={openLink}
+        onlinksave={async (linkId, input) =>
+          openTask ? saveLink(openTask.id, linkId, input) : false}
+        onlinkdelete={deleteLink}
         ondelete={() => openTask && deleteTask(openTask)}
         onclose={closeDetails}
       />

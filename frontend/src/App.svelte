@@ -40,6 +40,7 @@
   import type {
     Bucket,
     ChecklistChanges,
+    LinkInput,
     Label,
     PlanChanges,
     PlanDetail,
@@ -333,6 +334,23 @@
   const checklistDelete = (itemId: number) =>
     attempt(async () => replaceTask(await taskApi.deleteChecklistItem(itemId)));
 
+  const openLink = (linkId: number) => attempt(() => taskApi.openLink(linkId));
+  /** true, wenn gespeichert – sonst behält das Formular die Eingabe. */
+  async function saveLink(taskId: number, linkId: number | null, input: LinkInput) {
+    let saved = false;
+    await attempt(async () => {
+      replaceTask(
+        linkId === null
+          ? await taskApi.addLink(taskId, input)
+          : await taskApi.updateLink(linkId, input),
+      );
+      saved = true;
+    });
+    return saved;
+  }
+  const deleteLink = (linkId: number) =>
+    attempt(async () => replaceTask(await taskApi.deleteLink(linkId)));
+
   function deleteTask(task: Task) {
     openTaskId = null;
     // führt ein noch wartendes Löschen vorher aus
@@ -526,6 +544,10 @@
               onchecklistadd={(text) => openTask && checklistAdd(openTask.id, text)}
               onchecklistupdate={checklistUpdate}
               onchecklistdelete={checklistDelete}
+              onlinkopen={openLink}
+              onlinksave={async (linkId, input) =>
+                openTask ? saveLink(openTask.id, linkId, input) : false}
+              onlinkdelete={deleteLink}
               ondelete={() => openTask && deleteTask(openTask)}
               onclose={() => (openTaskId = null)}
             />

@@ -10,12 +10,14 @@
     Bucket,
     ChecklistChanges,
     Label,
+    LinkInput,
     Priority,
     Progress,
     Task,
     TaskChanges,
   } from '../lib/types';
   import Checklist from './Checklist.svelte';
+  import LinkList from './LinkList.svelte';
   import RecurrenceField from './RecurrenceField.svelte';
 
   interface Props {
@@ -27,12 +29,16 @@
     onchecklistadd: (text: string) => void;
     onchecklistupdate: (id: number, changes: ChecklistChanges) => void;
     onchecklistdelete: (id: number) => void;
+    onlinkopen: (id: number) => void;
+    onlinksave: (id: number | null, input: LinkInput) => Promise<boolean>;
+    onlinkdelete: (id: number) => void;
     ondelete: () => void;
     onclose: () => void;
   }
   let {
     task, buckets, labels, onchange, onbucket,
-    onchecklistadd, onchecklistupdate, onchecklistdelete, ondelete, onclose,
+    onchecklistadd, onchecklistupdate, onchecklistdelete,
+    onlinkopen, onlinksave, onlinkdelete, ondelete, onclose,
   }: Props = $props();
 
   // Eingaben folgen der Aufgabe, bis man tippt; nach dem Speichern kommt der Server-Stand.
@@ -198,6 +204,8 @@
     {L.notes}
     <textarea bind:value={notes} maxlength={NOTES_MAX} rows="6" onblur={saveNotes}></textarea>
   </label>
+
+  <LinkList links={task.links} onopen={onlinkopen} onsave={onlinksave} ondelete={onlinkdelete} />
 
   <Checklist
     items={task.checklist_items}

@@ -1,5 +1,5 @@
-// API für Aufgaben und Checklisten.
-import type { ChecklistChanges, Task, TaskChanges, TaskUpdateResult } from '../types';
+// API für Aufgaben, Checklisten und Links.
+import type { ChecklistChanges, LinkInput, Task, TaskChanges, TaskUpdateResult } from '../types';
 import { request } from './client';
 
 export const listTasks = (planId: number): Promise<Task[]> =>
@@ -21,3 +21,11 @@ export const updateChecklistItem = (id: number, changes: ChecklistChanges): Prom
   request('PATCH', `/checklist/${id}`, changes);
 export const deleteChecklistItem = (id: number): Promise<Task> =>
   request('DELETE', `/checklist/${id}`);
+
+export const addLink = (taskId: number, input: LinkInput): Promise<Task> =>
+  request('POST', `/tasks/${taskId}/links`, input);
+export const updateLink = (id: number, input: LinkInput): Promise<Task> =>
+  request('PATCH', `/links/${id}`, input);
+export const deleteLink = (id: number): Promise<Task> => request('DELETE', `/links/${id}`);
+/** Öffnet den gespeicherten Link auf diesem PC; der Server prüft das Ziel vorher. */
+export const openLink = (id: number): Promise<void> => request('POST', `/links/${id}/open`);

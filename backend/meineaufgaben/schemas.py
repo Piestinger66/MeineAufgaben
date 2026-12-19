@@ -47,10 +47,18 @@ def _notes(value: str) -> str:
     return value
 
 
+def _link_name(value: str) -> str:
+    value = value.strip()  # leer ist erlaubt: Die Oberfläche zeigt dann das Ziel
+    if len(value) > TITLE_MAX:
+        raise ValueError(f"Der Name darf höchstens {TITLE_MAX} Zeichen lang sein.")
+    return value
+
+
 Name = Annotated[str, AfterValidator(_text(NAME_MAX, "Der Name"))]
 Title = Annotated[str, AfterValidator(_text(TITLE_MAX, "Der Titel"))]
 ChecklistText = Annotated[str, AfterValidator(_text(TITLE_MAX, "Der Eintrag"))]
 Notes = Annotated[str, AfterValidator(_notes)]
+LinkName = Annotated[str, AfterValidator(_link_name)]
 LabelName = Annotated[str, AfterValidator(_text(LABEL_NAME_MAX, "Die Bezeichnung"))]
 Color = Annotated[str, AfterValidator(_known_color)]
 
@@ -221,6 +229,18 @@ class ChecklistUpdate(Input):
     done: bool | None = None
 
 
+class LinkCreate(Input):
+    """target prüft der Dienst (services/links.py) – beim Speichern und beim Öffnen gleich."""
+
+    target: str
+    name: LinkName = ""
+
+
+class LinkUpdate(Input):
+    target: str | None = None
+    name: LinkName | None = None
+
+
 # --- Ausgaben ----------------------------------------------------------------------------
 
 
@@ -254,6 +274,12 @@ class ChecklistItemOut(Output):
     done: bool
 
 
+class LinkOut(Output):
+    id: int
+    name: str
+    target: str
+
+
 class RecurrenceOut(Output):
     unit: RecurUnitName
     interval: int
@@ -277,6 +303,7 @@ class TaskOut(Output):
     completed_at: datetime | None
     label_ids: list[int]
     checklist_items: list[ChecklistItemOut]
+    links: list[LinkOut]
     recurrence: RecurrenceOut | None
 
 

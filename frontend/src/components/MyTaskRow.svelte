@@ -68,6 +68,13 @@
         >
       </span>
     {/if}
+    {#if task.links.length}
+      <span title={L.linkCount(task.links.length)}>
+        <span class="sr-only">{L.linkCount(task.links.length)}</span><span aria-hidden="true"
+          >🔗 {task.links.length}</span
+        >
+      </span>
+    {/if}
   </span>
 </li>
 

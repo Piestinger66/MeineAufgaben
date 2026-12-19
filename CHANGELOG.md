@@ -8,6 +8,11 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ### Neu
 
+- **Links an Aufgaben:** In den Details einer Aufgabe lassen sich Links speichern und per Klick
+  öffnen: Webseiten, OneNote-Notizen, gespeicherte E-Mails (`.eml`, `.msg`), Dokumente und
+  Ordner. Karte und Übersicht zeigen 🔗 mit der Anzahl. Wiederkehrende Aufgaben geben ihre
+  Links weiter. Adressen einzelner Mails aus Proton Mail öffnen sich in der Proton-App.
+  Programme, Skripte und Netzwerkpfade (`\\server\…`) sind gesperrt.
 - **Fensterposition merken:** Das Programmfenster öffnet mit der Größe und Position vom letzten
   Beenden, auch maximiert. Fehlt der damalige Monitor, holt Windows das Fenster auf den
   Bildschirm zurück. Gespeichert wird in `<Datenordner>\fenster.json`; wer die Datei löscht,

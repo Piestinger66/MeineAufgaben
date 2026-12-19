@@ -45,6 +45,18 @@ export interface ChecklistItem {
   done: boolean;
 }
 
+/** Verweis auf Webseite, OneNote-Notiz, Datei oder Ordner. name leer = aus dem Ziel. */
+export interface TaskLink {
+  id: number;
+  name: string;
+  target: string;
+}
+
+export interface LinkInput {
+  target: string;
+  name: string;
+}
+
 export type RecurUnit = 'day' | 'week' | 'month' | 'year';
 
 /** Wiederholung. weekdays: 0 = Mo … 6 = So, nur bei Wochen; null = Wochentag der Fälligkeit. */
@@ -73,6 +85,7 @@ export interface Task {
   completed_at: string | null;
   label_ids: number[];
   checklist_items: ChecklistItem[];
+  links: TaskLink[];
   recurrence: Recurrence | null;
 }
 

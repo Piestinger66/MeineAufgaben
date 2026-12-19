@@ -345,3 +345,17 @@ API: `recurrence: {unit, interval, weekdays: [0..6], until} | null` in `TaskUpda
 - svelte-check, ruff, build; Browserabnahme im Testordner (hell/dunkel); Kurztest im
   Programmfenster durch den Nutzer.
 - Doku: `anleitung.md`, ROADMAP (Plan 8), CHANGELOG „Unreleased“ (später 1.2.0).
+
+## Erweiterung: Links (Plan 9)
+
+Freigegeben am 2026-12-19, Einzelheiten in [plans/2026-12-19-plan9-links.md](plans/2026-12-19-plan9-links.md).
+
+- Tabelle `task_link` (id, task_id, name, target, sort_order), höchstens 20 je Aufgabe; leerer
+  Name = Anzeige aus dem Ziel. Nur Verweise, keine Dateikopien.
+- `domain/links.py` prüft das Ziel (Positivliste, ohne Festplattenzugriff), `services/links.py`
+  prüft Ordner/Datei und öffnet mit `os.startfile`, jeweils nach erneuter Prüfung.
+- Die Oberfläche setzt das Ziel nie in ein `href`, sondern ruft `POST /api/links/{id}/open`.
+- Mails in Proton: gespeichert bleibt die Webadresse. Beim Öffnen wird daraus
+  `proton-inbox://open_mail?labelID=5&elementID=…`, wenn die App installiert ist, sonst öffnet der
+  Browser. Der Aufruf ist nicht dokumentiert (abgelesen aus Proton Mail 1.16.1) und kann sich
+  ändern.

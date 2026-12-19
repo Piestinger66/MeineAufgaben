@@ -6,7 +6,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from meineaufgaben.db.models import ChecklistItem, Label, Plan, Progress, Task, utcnow
+from meineaufgaben.db.models import ChecklistItem, Label, Plan, Progress, Task, TaskLink, utcnow
 from meineaufgaben.domain import limits
 from meineaufgaben.domain.recurrence import RecurUnit, Rule, days_to_mask, next_due
 from meineaufgaben.errors import DomainError, NotFoundError
@@ -25,7 +25,11 @@ def list_tasks(session: Session, plan_id: int) -> list[Task]:
     query = (
         select(Task)
         .where(Task.plan_id == plan_id)
-        .options(selectinload(Task.labels), selectinload(Task.checklist_items))
+        .options(
+            selectinload(Task.labels),
+            selectinload(Task.checklist_items),
+            selectinload(Task.links),
+        )
         .order_by(Task.bucket_id, Task.sort_order, Task.id)
     )
     return list(session.scalars(query))
@@ -38,7 +42,11 @@ def list_open_tasks(session: Session) -> list[Task]:
         select(Task)
         .join(Plan, Task.plan_id == Plan.id)
         .where(Plan.archived.is_(False), Task.progress != Progress.COMPLETED)
-        .options(selectinload(Task.labels), selectinload(Task.checklist_items))
+        .options(
+            selectinload(Task.labels),
+            selectinload(Task.checklist_items),
+            selectinload(Task.links),
+        )
         .order_by(Task.due_date.is_(None), Task.due_date, Task.id)
     )
     return list(session.scalars(query))
@@ -206,6 +214,10 @@ def _spawn_successor(session: Session, task: Task, result: TaskUpdateResult) -> 
             ChecklistItem(text=item.text, sort_order=item.sort_order)
             for item in task.checklist_items
         ],
+        links=[
+            TaskLink(name=link.name, target=link.target, sort_order=link.sort_order)
+            for link in task.links
+        ],
     )
     session.add(successor)
     session.flush()
@@ -236,7 +248,7 @@ def _labels_of_plan(session: Session, plan_id: int, ids: list[int]) -> list[Labe
 
 
 def delete_task(session: Session, task_id: int) -> None:
-    """Löscht die Aufgabe samt Checkliste und Bezeichnungs-Zuordnungen (CASCADE)."""
+    """Löscht die Aufgabe samt Checkliste, Links und Bezeichnungs-Zuordnungen (CASCADE)."""
     session.delete(get_task(session, task_id))
     session.commit()
 

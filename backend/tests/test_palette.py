@@ -5,7 +5,8 @@ import re
 from meineaufgaben.config import PROJECT_ROOT
 from meineaufgaben.db.models import LABEL_NAME_MAX, NAME_MAX, NOTES_MAX, TITLE_MAX
 from meineaufgaben.domain.colors import COLORS, DEFAULT_COLOR
-from meineaufgaben.domain.limits import MAX_CHECKLIST_ITEMS
+from meineaufgaben.domain.limits import MAX_CHECKLIST_ITEMS, MAX_LINKS
+from meineaufgaben.domain.links import TARGET_MAX
 
 FRONTEND_LIB = PROJECT_ROOT / "frontend" / "src" / "lib"
 
@@ -41,3 +42,5 @@ def test_task_limits_match_frontend():
     assert f"TITLE_MAX = {TITLE_MAX};" in source
     assert f"NOTES_MAX = {NOTES_MAX};" in source
     assert f"MAX_CHECKLIST_ITEMS = {MAX_CHECKLIST_ITEMS};" in source
+    assert f"MAX_LINKS = {MAX_LINKS};" in source
+    assert f"LINK_TARGET_MAX = {TARGET_MAX};" in source
