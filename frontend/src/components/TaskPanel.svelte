@@ -221,7 +221,8 @@
 
 <style>
   .panel {
-    flex: 0 0 22rem;
+    /* Wächst mit dem Fenster; im kleinsten Fenster (900 px) bleibt daneben Platz fürs Board. */
+    flex: 0 0 clamp(22rem, 40vw, 44rem);
     display: flex;
     flex-direction: column;
     gap: 1rem;
@@ -234,7 +235,7 @@
   header { display: flex; gap: 0.5rem; align-items: center; }
   .title { flex: 1; font-size: 1.1rem; font-weight: 600; }
   .close { background: none; border-color: transparent; }
-  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(9rem, 30%), 1fr)); gap: 0.6rem; }
   label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; color: var(--muted); }
   label > :global(select), label > :global(input), textarea { color: var(--text); font-size: 0.95rem; }
   .labels { border: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }

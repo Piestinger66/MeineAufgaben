@@ -6,6 +6,11 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Geändert
+
+- **Breiteres Detailfenster:** Die Details einer Aufgabe nutzen jetzt rund 40 % der Fensterbreite,
+  bis zum Doppelten der bisherigen Breite. In kleinen Fenstern bleibt es so schmal wie bisher.
+
 ## [1.3.0] – 2026-12-19
 
 ### Neu
