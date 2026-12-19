@@ -25,16 +25,19 @@ DOCUMENT_SUFFIXES = frozenset(
     ).split()
 )
 
-_DRIVE = re.compile(r"[a-z]:[\\/]", re.IGNORECASE)
+# re.ASCII gehört zu jeder Prüfung, die etwas erlaubt: Ohne das Flag gilt für IGNORECASE auch
+# „ı“ als i und „ſ“ als s, und „sharepoınt.com“ ginge als Microsoft-Adresse durch.
+_ALLOW = re.IGNORECASE | re.ASCII
+_DRIVE = re.compile(r"[a-z]:[\\/]", _ALLOW)
 # OneNote verbindet sich selbst mit dem Server im Link, bei fremden oder internen Namen womöglich
 # samt Windows-Anmeldung. Darum nur die Server, auf denen Microsoft Notizbücher ablegt. Der „/“
 # direkt nach dem Namen schließt Anhängsel wie „@fremd.example“ und Ports aus.
 _ONENOTE_HOST = (
     r"https://(?:(?:[a-z0-9-]+\.)*docs\.live\.net|onedrive\.live\.com|[a-z0-9-]+\.sharepoint\.com)/"
 )
-_ONENOTE = re.compile(rf"onenote:({_ONENOTE_HOST}|/{{0,3}}[a-z]:[\\/]|#)", re.IGNORECASE)
-_BASE_PATH = re.compile("base-path=", re.IGNORECASE)
-_BASE_PATH_VALUE = re.compile(rf"{_ONENOTE_HOST}|[a-z]:[\\/]", re.IGNORECASE)
+_ONENOTE = re.compile(rf"onenote:({_ONENOTE_HOST}|/{{0,3}}[a-z]:[\\/]|#)", _ALLOW)
+_BASE_PATH = re.compile("base-path=", re.IGNORECASE)  # sucht, was zu prüfen ist: ohne ASCII
+_BASE_PATH_VALUE = re.compile(rf"{_ONENOTE_HOST}|[a-z]:[\\/]", _ALLOW)
 _FORBIDDEN_IN_PATH = re.compile(r'[<>"|?*:]')
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 # Unsichtbare Zeichen für die Schreibrichtung: Windows hängt sie beim Kopieren aus dem Dialog
@@ -47,7 +50,7 @@ _URL_ESCAPES = str.maketrans({'"': "%22", " ": "%20", "<": "%3C", ">": "%3E"})
 _PROTON_ID = r"([a-z0-9_-]{40,200}={0,2})"
 _PROTON_MAIL = re.compile(
     rf"https://mail\.proton\.me/u/\d+/[^/?#]+/{_PROTON_ID}(?:/{_PROTON_ID})?/?(?:[?#].*)?",
-    re.IGNORECASE,
+    _ALLOW,
 )
 _PROTON_ALL_MAIL = "5"  # Ordner „Alle E-Mails“: findet die Mail auch nach dem Verschieben
 
