@@ -114,6 +114,8 @@ def update_task(session: Session, task_id: int, data: TaskUpdate) -> TaskUpdateR
     rule_given = rule is not _UNSET
     if not rule_given:
         rule = _rule_of(task)
+    elif data.recurrence is not None:
+        rule = data.recurrence.model_dump()  # samt Standardwerten weggelassener Felder
     due = changes.get("due_date", task.due_date)
     if rule is not None and due is None:
         if "due_date" in changes:

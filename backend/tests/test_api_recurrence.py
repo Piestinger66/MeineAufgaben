@@ -58,6 +58,14 @@ def test_invalid_recurrence_is_rejected(client, task, recurrence):
     assert client.get(f"/api/plans/{task['plan_id']}/tasks").json()[0]["recurrence"] is None
 
 
+@pytest.mark.parametrize("missing", ["interval", "weekdays", "until"])
+def test_missing_recurrence_field_uses_default(client, task, missing):
+    recurrence = {key: value for key, value in WEEKLY.items() if key != missing}
+    response = patch(client, task["id"], due_date="2026-12-07", recurrence=recurrence)
+    assert response.status_code == 200, response.text
+    assert response.json()["recurrence"] == {**WEEKLY, "month_day": 7}
+
+
 def tasks_of(client, plan_id):
     return client.get(f"/api/plans/{plan_id}/tasks").json()
 

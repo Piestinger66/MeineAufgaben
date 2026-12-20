@@ -6,6 +6,12 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- **Wiederholung über die API:** Fehlten beim Setzen einer Wiederholung `until`, `interval` oder
+  `weekdays`, antwortete der Server mit einem Fehler. Jetzt gelten die Standardwerte. Die
+  Oberfläche war nicht betroffen.
+
 ## [1.4.0] – 2026-12-20
 
 ### Neu
