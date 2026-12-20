@@ -65,17 +65,18 @@ Seit Version 1.0 prüft Claude Security nur noch die Änderungen, aufgeteilt nac
 |---|---|---|---|
 | 2026-12-08 | `c0e90f2` bis `f5ccf2f` (Version 1.2.0) | *medium* | 0 Befunde |
 | 2026-12-19 | `f5ccf2f` bis `e645c5e` (kurz vor Version 1.3.0) | *low*, `domain` und `services` (Link-Logik) zusätzlich *medium* | 1 Befund (niedrig), behoben |
+| 2026-12-20 | `e645c5e` bis `c5ed50d` (Version 1.4.0), Server und Oberfläche | *medium* | 0 Befunde |
 
 Der Befund vom 2026-12-19: Die Prüfung der OneNote-Server ließ getarnte Namen durch, zum
 Beispiel `sharepoınt.com` mit „ı“ statt „i“. Seit `3c22ed3` gelten nur noch ASCII-Zeichen. Tests,
 die vorher fehlschlugen, sichern das ab; die Korrektur selbst wurde nicht erneut gescannt.
 
 Nicht untersucht wurden Tests, Dokumentation und Abhängigkeiten. Der nächste Scan beginnt bei
-`e645c5e`.
+`c5ed50d`.
 
 ## Abhängigkeiten
 
-Stand 2026-12-19:
+Stand 2026-12-20:
 - `npm audit` im Frontend: 0 Lücken
 - `pip-audit` über die Sperrdatei des Backends: 0 Lücken
 - Dependabot-Warnmeldungen: 0 offen

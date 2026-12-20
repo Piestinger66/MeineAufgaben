@@ -1936,6 +1936,6 @@ diff --git a/frontend/src/components/Sidebar.svelte b/frontend/src/components/Si
   „Pläne“ (zuletzt offene Ansicht) und „Tastenkürzel“ ergänzen
 - [x] `CHANGELOG.md`, Unreleased → Neu: „Kalender“; `README.md`, falls dort Ansichten aufgezählt sind
 - [x] `ROADMAP.md`: Plan 10 ✓ nach der Abnahme
-- [ ] Security-Scan der Änderungen ab `e645c5e` (Stufe medium, Start nach Bestätigung); Befunde
+- [x] Security-Scan der Änderungen ab `e645c5e` (Stufe medium, Start nach Bestätigung); Befunde
   einzeln mit Test beheben
-- [ ] Release 1.4.0 nur auf Anfrage (Version an drei Stellen, siehe `AGENTS.md`)
+- [x] Release 1.4.0 nur auf Anfrage (Version an drei Stellen, siehe `AGENTS.md`)

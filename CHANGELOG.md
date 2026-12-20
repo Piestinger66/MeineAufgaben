@@ -6,6 +6,8 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [1.4.0] – 2026-12-20
+
 ### Neu
 
 - **Kalender:** Neue Ansicht in der Seitenleiste mit den offenen Aufgaben aller Pläne an ihrem
@@ -140,7 +142,8 @@ Microsoft Planner. Es läuft komplett auf dem eigenen PC: keine Cloud, kein Benu
 
 Einzelheiten: [docs/sicherheit.md](docs/sicherheit.md).
 
-[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.4.0
 [1.3.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.1.0
