@@ -7,6 +7,7 @@
   import AppearanceMenu from './components/AppearanceMenu.svelte';
   import BackupDialog from './components/BackupDialog.svelte';
   import Board from './components/Board.svelte';
+  import Calendar from './components/Calendar.svelte';
   import ConfirmDialog from './components/ConfirmDialog.svelte';
   import FilterNotice from './components/FilterNotice.svelte';
   import InfoBar from './components/InfoBar.svelte';
@@ -73,9 +74,9 @@
   let addRequest = $state(0);
   let toolbar = $state<ReturnType<typeof Toolbar>>();
 
-  // Was im Hauptbereich steht: ein Plan oder die plan-übergreifende Ansicht „Übersicht“.
+  // Was im Hauptbereich steht: ein Plan oder eine plan-übergreifende Ansicht.
   let mode = $state<ViewMode>('plan');
-  let myTasks = $state<ReturnType<typeof MyTasks>>();
+  let overall = $state<ReturnType<typeof MyTasks> | ReturnType<typeof Calendar>>();
 
   let version = $state<string | null>(null);
   let plans = $state<PlanSummary[]>([]);
@@ -122,7 +123,7 @@
   }
 
   async function openPlan(id: number | null) {
-    // Ein wartendes Löschen erst abschließen: Kommt es aus „Übersicht“, kann die Aufgabe
+    // Ein wartendes Löschen erst abschließen: Kommt es aus Übersicht oder Kalender, kann die Aufgabe
     // zu dem Plan gehören, der gleich geladen wird – sonst stünde sie dort noch als Karte.
     await deletion.flush();
     mode = 'plan';
@@ -146,12 +147,12 @@
     await api.setCurrentPlan(id);
   }
 
-  async function openMyTasks() {
+  async function openOverall(view: Exclude<ViewMode, 'plan'>) {
     await deletion.flush(); // wie bei openPlan: erst löschen, dann die Liste laden
     openTaskId = null;
-    mode = 'my_tasks';
+    mode = view;
     // setCurrentPlan merkt beim Öffnen eines Plans die Ansicht „plan“ mit (Server).
-    await settingsApi.setCurrentView('my_tasks');
+    await settingsApi.setCurrentView(view);
   }
 
   async function reloadPlan() {
@@ -172,8 +173,8 @@
       ]);
       version = info.version;
       plans = list;
-      if (view.view === 'my_tasks') await openMyTasks();
-      else await openPlan(pickStartPlan(list, current.plan_id));
+      if (view.view === 'plan') await openPlan(pickStartPlan(list, current.plan_id));
+      else await openOverall(view.view);
     });
     // Über Mitternacht: „überfällig“ und „heute fällig“ aktuell halten.
     const timer = setInterval(() => (today = todayIso()), 60_000);
@@ -399,10 +400,10 @@
   function onshortcut(e: KeyboardEvent) {
     const shortcut = shortcutFor(e, document.querySelector('dialog[open]') !== null);
     if (!shortcut) return;
-    if (mode === 'my_tasks') {
+    if (mode !== 'plan') {
       if (shortcut !== 'search') return; // N: neue Aufgaben nur im Plan
       e.preventDefault();
-      myTasks?.focusSearch();
+      overall?.focusSearch();
       return;
     }
     if (!plan) return;
@@ -443,8 +444,8 @@
     <Sidebar
       {plans}
       currentId={mode === 'plan' ? (plan?.id ?? null) : null}
-      myTasksOpen={mode === 'my_tasks'}
-      onmytasks={() => attempt(openMyTasks)}
+      {mode}
+      onview={(view) => attempt(() => openOverall(view))}
       onopen={(id) => attempt(() => openPlan(id))}
       oncreate={createPlan}
     />
@@ -465,7 +466,16 @@
 
     {#if mode === 'my_tasks'}
       <MyTasks
-        bind:this={myTasks}
+        bind:this={overall}
+        {plans}
+        {today}
+        {deletion}
+        {attempt}
+        notify={(message) => notice.show(message)}
+      />
+    {:else if mode === 'calendar'}
+      <Calendar
+        bind:this={overall}
         {plans}
         {today}
         {deletion}

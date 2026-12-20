@@ -213,3 +213,16 @@ def test_month_day_survives_short_month(client, task, monkeypatch):
     patch(client, feb["id"], title="Miete Februar")  # andere Änderung: Monatstag bleibt
     monkeypatch.setattr(task_service, "local_today", lambda: date(2027, 2, 28))
     assert complete(client, feb["id"])["next_task"]["due_date"] == "2027-03-31"
+
+
+def test_moving_a_recurring_task_keeps_rule_and_shifts_month_day(client, task):
+    """So schreibt der Kalender beim Ziehen: Beginn und Fälligkeit zusammen."""
+    monthly = {"unit": "month", "interval": 1, "weekdays": None, "until": "2026-12-31"}
+    patch(client, task["id"], start_date="2026-12-08", due_date="2026-12-10", recurrence=monthly)
+    moved = patch(client, task["id"], start_date="2026-12-13", due_date="2026-12-15")
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["recurrence"] == {**monthly, "month_day": 15}
+    too_late = patch(client, task["id"], start_date="2026-12-31", due_date="2027-01-02")
+    assert too_late.status_code == 422
+    (current,) = client.get("/api/my-tasks").json()
+    assert (current["start_date"], current["due_date"]) == ("2026-12-13", "2026-12-15")

@@ -19,7 +19,7 @@ from meineaufgaben.db.models import (
     Progress,
 )
 from meineaufgaben.domain.colors import COLORS, DEFAULT_COLOR
-from meineaufgaben.domain.limits import MAX_BUCKETS, MAX_LABELS, MAX_TASKS
+from meineaufgaben.domain.limits import MAX_BUCKETS, MAX_HIDDEN_PLANS, MAX_LABELS, MAX_TASKS
 
 
 def _text(max_length: int, what: str) -> Callable[[str], str]:
@@ -113,11 +113,11 @@ class CurrentPlan(Input):
     plan_id: int | None
 
 
-ViewMode = Literal["plan", "my_tasks"]
+ViewMode = Literal["plan", "my_tasks", "calendar"]
 
 
 class CurrentView(Input):
-    """Zuletzt offene Ansicht: ein Plan oder „Übersicht“."""
+    """Zuletzt offene Ansicht: ein Plan, „Übersicht“ oder „Kalender“."""
 
     view: ViewMode
 
@@ -162,6 +162,15 @@ class PlanView(Input):
     view: Literal["board", "list"] = "board"
     sort: TaskSort = Field(default_factory=TaskSort)
     filter: TaskFilter = Field(default_factory=TaskFilter)
+
+
+class CalendarView(Input):
+    """Kalender, wie ihn sich das Programm merkt (ohne Zeitraum und Suchtext)."""
+
+    mode: Literal["month", "week"] = "month"
+    hidden_plan_ids: Annotated[list[int], AfterValidator(_unique)] = Field(
+        default_factory=list, max_length=MAX_HIDDEN_PLANS
+    )
 
 
 class TaskCreate(Input):

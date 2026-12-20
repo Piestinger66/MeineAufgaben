@@ -116,8 +116,16 @@ export interface ChecklistChanges {
 
 export type Theme = 'system' | 'light' | 'dark';
 export type ViewKind = 'board' | 'list';
-/** Zuletzt offene Ansicht: ein Plan oder „Übersicht“. */
-export type ViewMode = 'plan' | 'my_tasks';
+/** Zuletzt offene Ansicht: ein Plan, „Übersicht“ oder „Kalender“. */
+export type ViewMode = 'plan' | 'my_tasks' | 'calendar';
+export type CalendarMode = 'month' | 'week';
+
+/** Gemerkte Kalenderansicht (backend: schemas.CalendarView). */
+export interface CalendarView {
+  mode: CalendarMode;
+  hidden_plan_ids: number[];
+}
+
 export type DueFilter = 'overdue' | 'today' | 'this_week' | 'no_date';
 export type SortColumn = 'bucket' | 'title' | 'progress' | 'priority' | 'start_date' | 'due_date';
 

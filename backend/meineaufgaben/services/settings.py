@@ -12,13 +12,14 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from meineaufgaben.db.models import AppSetting, Plan
-from meineaufgaben.schemas import CurrentView, PlanView, Theme, ThemeSetting, ViewMode
+from meineaufgaben.schemas import CalendarView, CurrentView, PlanView, Theme, ThemeSetting, ViewMode
 from meineaufgaben.services.plans import get_plan
 
 CURRENT_PLAN = "current_plan_id"
 CURRENT_VIEW = "current_view"
 THEME = "theme"
-KNOWN_KEYS = frozenset({CURRENT_PLAN, CURRENT_VIEW, THEME})
+CALENDAR_VIEW = "calendar_view"
+KNOWN_KEYS = frozenset({CURRENT_PLAN, CURRENT_VIEW, THEME, CALENDAR_VIEW})
 PLAN_VIEW_PREFIX = "plan_view:"
 
 
@@ -116,8 +117,28 @@ def set_plan_view(session: Session, plan_id: int, view: PlanView) -> PlanView:
     return view
 
 
+def calendar_view(session: Session) -> CalendarView:
+    """Gemerkter Kalender; Standard, wenn nichts (Gültiges) gespeichert ist."""
+    stored = _read(session, CALENDAR_VIEW)
+    if stored is None:
+        return CalendarView()
+    try:
+        return CalendarView.model_validate(stored)
+    except ValidationError:
+        return CalendarView()
+
+
+def set_calendar_view(session: Session, view: CalendarView) -> CalendarView:
+    _write(session, CALENDAR_VIEW, view.model_dump(mode="json"))
+    return view
+
+
 def forget_plan(session: Session, plan_id: int) -> None:
-    """Nach dem Löschen eines Plans: seine gemerkte Ansicht entfernen (SQLite kann die ID
-    später wieder vergeben)."""
+    """Nach dem Löschen eines Plans: seine gemerkte Ansicht und sein Ausblenden im Kalender
+    entfernen (SQLite kann die ID später wieder vergeben)."""
+    view = calendar_view(session)
+    if plan_id in view.hidden_plan_ids:
+        view.hidden_plan_ids.remove(plan_id)
+        set_calendar_view(session, view)
     session.execute(delete(AppSetting).where(AppSetting.key == _plan_view_key(plan_id)))
     session.commit()

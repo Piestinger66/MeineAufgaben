@@ -4,12 +4,13 @@ Darstellung, Ansicht je Plan."""
 from fastapi import APIRouter, Request
 
 from meineaufgaben.api.deps import SessionDep, show_plan_in_title
-from meineaufgaben.schemas import CurrentPlan, CurrentView, PlanView, ThemeSetting
+from meineaufgaben.schemas import CalendarView, CurrentPlan, CurrentView, PlanView, ThemeSetting
 from meineaufgaben.services import settings as settings_service
 
 router = APIRouter(prefix="/api/settings", tags=["Einstellungen"])
 
-MY_TASKS_TITLE = "Übersicht"
+# Fenstertitel der plan-übergreifenden Ansichten
+VIEW_TITLES = {"my_tasks": "Übersicht", "calendar": "Kalender"}
 
 
 @router.get("/current-plan")
@@ -33,8 +34,8 @@ def read_current_view(session: SessionDep) -> CurrentView:
 @router.put("/current-view")
 def set_current_view(data: CurrentView, session: SessionDep, request: Request) -> CurrentView:
     view = settings_service.set_current_view(session, data.view)
-    if view == "my_tasks":
-        show_plan_in_title(request, MY_TASKS_TITLE)
+    if view in VIEW_TITLES:
+        show_plan_in_title(request, VIEW_TITLES[view])
     else:
         plan = settings_service.current_plan(session)
         show_plan_in_title(request, None if plan is None else plan.name)
@@ -49,6 +50,16 @@ def read_theme(session: SessionDep) -> ThemeSetting:
 @router.put("/theme")
 def set_theme(data: ThemeSetting, session: SessionDep) -> ThemeSetting:
     return ThemeSetting(theme=settings_service.set_theme(session, data.theme))
+
+
+@router.get("/calendar-view")
+def read_calendar_view(session: SessionDep) -> CalendarView:
+    return settings_service.calendar_view(session)
+
+
+@router.put("/calendar-view")
+def set_calendar_view(data: CalendarView, session: SessionDep) -> CalendarView:
+    return settings_service.set_calendar_view(session, data)
 
 
 @router.get("/plans/{plan_id}/view")

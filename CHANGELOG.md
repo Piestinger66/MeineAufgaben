@@ -6,6 +6,12 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Kalender:** Neue Ansicht in der Seitenleiste mit den offenen Aufgaben aller Pläne an ihrem
+  Fälligkeitstag, als Monat oder Woche. Aufgaben lassen sich mit Maus oder Tastatur auf einen
+  anderen Tag ziehen; ein Beginndatum rückt mit. Einzelne Pläne sind ausblendbar.
+
 ### Geändert
 
 - **Breiteres Detailfenster:** Die Details einer Aufgabe nutzen jetzt rund 40 % der Fensterbreite,

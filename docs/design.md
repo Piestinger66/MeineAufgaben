@@ -28,9 +28,7 @@ Benachrichtigungen, keine Synchronisation.
 - **Dunkelmodus:** Hell / Dunkel / Wie Windows
 
 ### Später (nicht im MVP)
-- Zeitplan-/Kalenderansicht, danach Anbindung an den Proton-Kalender (voraussichtlich ICS)
-- Diagramme (Fortschritt je Bucket/Priorität)
-- Dateianhänge
+- Kalenderansicht → Entwurf siehe Abschnitt „Erweiterung: Kalender (Plan 10)“
 - Wiederkehrende Aufgaben → Entwurf siehe Abschnitt „Erweiterung: Wiederkehrende Aufgaben (Plan 8)“
 - Plan-übergreifende Ansicht „Meine Aufgaben“ → Entwurf siehe Abschnitt „Erweiterung: Meine Aufgaben (Plan 7)“
 
@@ -359,3 +357,51 @@ Freigegeben am 2026-12-19, Einzelheiten in [plans/2026-12-19-plan9-links.md](pla
   `proton-inbox://open_mail?labelID=5&elementID=…`, wenn die App installiert ist, sonst öffnet der
   Browser. Der Aufruf ist nicht dokumentiert (abgelesen aus Proton Mail 1.16.1) und kann sich
   ändern.
+
+## Erweiterung: Kalender (Plan 10)
+
+Stand: 2026-12-20 · abgestimmt im Brainstorming
+
+**Zweck:** Sehen, wann was ansteht, und Termine durch Ziehen verlegen – über alle aktiven Pläne.
+
+### Oberfläche und Verhalten
+
+- **Einstieg:** „Kalender“ in der Seitenleiste unter „Übersicht“. Die zuletzt offene Ansicht wird
+  gemerkt; Fenstertitel wie bei der Übersicht.
+- **Kopfzeile:** Zurück / Heute / Weiter, Zeitraum, Umschalter Monat/Woche, Menü „Pläne“, Suche.
+- **Inhalt:** offene Aufgaben aller aktiven Pläne mit Planfarbe, genau einmal: am Fälligkeitstag,
+  sonst am Beginntag. Aufgaben ohne beide Daten stehen nur in der Übersicht.
+- **Monat:** Wochen von Montag bis Sonntag, Heute hervorgehoben, Tage der Nachbarmonate blasser.
+  Volle Tage zeigen „+3 mehr“; ein Klick öffnet die Woche. **Woche:** sieben Tage, alle Aufgaben
+  ungekürzt, kein Stundenraster (Aufgaben haben keine Uhrzeit).
+- **Pläne ausblenden:** im Menü „Pläne“; gemerkt wie Monat/Woche. Der gezeigte Zeitraum wird nicht
+  gemerkt, der Kalender öffnet bei heute.
+- **Ziehen** (Maus und Tastatur): ändert die Fälligkeit; ein Beginndatum rückt um denselben Abstand
+  mit. Bei reinem Beginndatum ändert sich der Beginn.
+- **Abhaken, Details, Löschen, Suche:** wie in der Übersicht; Abgehaktes bleibt durchgestrichen
+  stehen, bis man die Ansicht verlässt.
+- **Wiederkehrende Aufgaben:** nur der aktuelle Termin, keine Vorschau.
+- **Nicht im Umfang:** Aufgabe am Tag anlegen, undatierte Aufgaben einplanen, erledigte
+  einblenden, Balken von Beginn bis Fälligkeit, Proton-Kalender/ICS.
+
+### Architektur
+
+- **Backend:** Aufgaben über `GET /api/my-tasks`. Neu: `current_view` kennt `calendar`; Einstellung
+  `calendar_view` (`mode`, `hidden_plan_ids`) über `GET/PUT /api/settings/calendar-view`.
+  Keine Migration.
+- **Frontend:** `lib/calendar.ts` (reine Datumslogik), eigenes Raster ohne Kalenderbibliothek,
+  Ziehen mit `svelte-dnd-action`. Die gemeinsame Logik von Übersicht und Kalender wandert aus
+  `MyTasks.svelte` in einen Baustein.
+
+### Fehlerbehandlung und Sicherheit
+
+- Verschieben optimistisch; lehnt der Server ab, springt die Aufgabe zurück und ein Hinweis erscheint.
+- Kein neuer Eingabeweg außer der Einstellung: Positivliste für `mode`, begrenzte Anzahl Plan-IDs,
+  hinter Sitzungs-, Header- und Origin-Prüfung. Texte nur als Text, kein `{@html}`.
+- Security-Scan der Änderungen vor dem Release (Start nach Bestätigung).
+
+### Tests
+
+- vitest: Raster (Monats-/Jahreswechsel, Schaltjahr, Zeitumstellung), Verteilung auf Tage,
+  Verschieben mit Beginn. pytest: Einstellung (speichern, lesen, 422, Schutz), Verschieben mit
+  Wiederholung. Browserabnahme im Testordner (hell/dunkel), Fenstertest durch den Nutzer.

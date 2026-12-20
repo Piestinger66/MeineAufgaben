@@ -24,6 +24,14 @@ describe('API für Einstellungen', () => {
       '/api/settings/current-view',
       { view: 'my_tasks' },
     ],
+    ['getCalendarView', () => api.getCalendarView(), 'GET', '/api/settings/calendar-view', undefined],
+    [
+      'setCalendarView',
+      () => api.setCalendarView({ mode: 'week', hidden_plan_ids: [3] }),
+      'PUT',
+      '/api/settings/calendar-view',
+      { mode: 'week', hidden_plan_ids: [3] },
+    ],
   ] as const)('%s', async (_name, call, method, url, body) => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);

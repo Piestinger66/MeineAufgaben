@@ -1,7 +1,7 @@
 """Zuletzt geöffneter Plan und Fenstertitel."""
 
 import pytest
-from apiclient import api_client
+from apiclient import anonymous_client, api_client
 from sqlalchemy.orm import Session
 
 from meineaufgaben.db.models import AppSetting
@@ -172,3 +172,56 @@ def test_broken_stored_view_reads_as_plan(client, engine):
         session.add(AppSetting(key="current_view", value='"unsinn"'))
         session.commit()
     assert client.get(VIEW_URL).json() == {"view": "plan"}
+
+
+def test_calendar_is_remembered_and_shown_in_title(client, titles):
+    assert client.put(VIEW_URL, json={"view": "calendar"}).json() == {"view": "calendar"}
+    assert client.get(VIEW_URL).json() == {"view": "calendar"}
+    assert titles[-1] == "Kalender – Meine Aufgaben"
+
+
+CALENDAR_URL = "/api/settings/calendar-view"
+
+
+def test_calendar_view_defaults_to_month(client):
+    assert client.get(CALENDAR_URL).json() == {"mode": "month", "hidden_plan_ids": []}
+
+
+def test_calendar_view_is_remembered_without_duplicates(client):
+    sent = {"mode": "week", "hidden_plan_ids": [3, 1, 3]}
+    saved = {"mode": "week", "hidden_plan_ids": [3, 1]}
+    assert client.put(CALENDAR_URL, json=sent).json() == saved
+    assert client.get(CALENDAR_URL).json() == saved
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"mode": "jahr"},
+        {"mode": "week", "hidden_plan_ids": ["x"]},
+        {"mode": "week", "hidden_plan_ids": list(range(501))},
+        {"mode": "week", "unbekannt": 1},
+    ],
+)
+def test_calendar_view_rejects_invalid(client, bad):
+    assert client.put(CALENDAR_URL, json=bad).status_code == 422
+    assert client.get(CALENDAR_URL).json()["mode"] == "month"
+
+
+def test_broken_stored_calendar_view_falls_back_to_default(client, session):
+    session.add(AppSetting(key="calendar_view", value='{"mode": "jahr"}'))
+    session.commit()
+    assert client.get(CALENDAR_URL).json() == {"mode": "month", "hidden_plan_ids": []}
+
+
+def test_deleted_plan_is_no_longer_hidden(client, make_plan):
+    """SQLite vergibt IDs neu: Ein neuer Plan darf nicht unsichtbar starten."""
+    plan = make_plan()
+    client.put(CALENDAR_URL, json={"mode": "week", "hidden_plan_ids": [plan["id"], 77]})
+    client.delete(f"/api/plans/{plan['id']}")
+    assert client.get(CALENDAR_URL).json() == {"mode": "week", "hidden_plan_ids": [77]}
+
+
+def test_calendar_view_needs_session(app):
+    assert anonymous_client(app).get(CALENDAR_URL).status_code == 401
+    assert anonymous_client(app).put(CALENDAR_URL, json={}).status_code == 401

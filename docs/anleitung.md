@@ -24,8 +24,8 @@ startet](#wenn-das-programm-nicht-startet).
 Ein Plan sammelt die Aufgaben zu einem Thema, etwa „Haushalt“ oder „Garten“. Links in der
 Seitenleiste stehen alle Pläne. Mit **+ Neuer Plan** legst du einen an: Namen eingeben, Enter
 drücken. Ein Klick auf einen Plan öffnet ihn. Beim nächsten Start ist der zuletzt geöffnete
-Plan wieder da (oder die [Übersicht](#übersicht), falls das zuletzt offen war), und sein
-Name steht im Fenstertitel.
+Plan wieder da (oder die [Übersicht](#übersicht) bzw. der [Kalender](#kalender), falls das
+zuletzt offen war), und sein Name steht im Fenstertitel.
 
 Das kleine Dreieck neben dem Plannamen öffnet das **Planmenü**:
 
@@ -211,11 +211,38 @@ die Aufgabe gehört (Farbpunkt und Name).
 
 War die Übersicht zuletzt offen, startet Meine Aufgaben beim nächsten Mal wieder damit.
 
+## Kalender
+
+Der **Kalender** in der Seitenleiste zeigt die offenen Aufgaben aller Pläne an ihrem
+Fälligkeitstag. Hat eine Aufgabe nur ein Beginndatum, steht sie an diesem Tag. Aufgaben ganz ohne
+Datum findest du in der [Übersicht](#übersicht). Der Balken links an der Aufgabe hat die Farbe
+des Plans, Überfälliges ist rot. Mit der Maus darauf erscheinen Titel und Plan.
+
+- **Blättern:** **‹** und **›** wechseln den Zeitraum, **Heute** springt zurück.
+- **Monat | Woche:** Die Woche zeigt alle Aufgaben mit vollem Titel. Im Monat steht an vollen
+  Tagen etwa „+3 mehr“; ein Klick darauf öffnet die Woche.
+- **Auf einen anderen Tag ziehen:** Aufgabe greifen und am gewünschten Tag ablegen, das ändert die
+  Fälligkeit. Ein Beginndatum rückt um denselben Abstand mit. Auf einen Tag in einem anderen
+  Zeitraum verschiebst du über das Datum in den Details.
+- **Mit der Tastatur ziehen:** Mit Tab zur Aufgabe gehen (nicht zu Kreis oder Titel),
+  **Leertaste** nimmt sie auf, **Tab** bzw. **Umschalt+Tab** bringt sie zum nächsten bzw. vorigen
+  Tag, **Leertaste** oder **Esc** legt sie ab.
+- **Pläne:** Hier blendest du einzelne Pläne aus. Der Knopf zeigt dann etwa „Pläne (2 von 3)“.
+- **Abhaken, Details, Löschen und Suchen** funktionieren wie in der Übersicht. Gesucht wird nur im
+  gezeigten Zeitraum.
+
+Von wiederkehrenden Aufgaben siehst du nur den aktuellen Termin, der nächste erscheint nach dem
+Abhaken. Neue Aufgaben legst du im Plan an.
+
+Ansicht (Monat oder Woche) und ausgeblendete Pläne merkt sich das Programm. Der Kalender öffnet
+immer beim heutigen Tag. In schmalen Fenstern und neben den Details lässt er sich waagrecht
+verschieben.
+
 ## Tastenkürzel
 
-- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle); in der Übersicht
-  ohne Wirkung
-- **/** – in die Suche springen (auch in der Übersicht)
+- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle); in Übersicht
+  und Kalender ohne Wirkung
+- **/** – in die Suche springen (auch in Übersicht und Kalender)
 
 Beides wirkt nicht, während du in ein Feld tippst.
 

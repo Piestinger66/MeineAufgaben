@@ -1,21 +1,27 @@
 <script lang="ts">
-  // Eintrag „Übersicht“, darunter die Pläne; archivierte eingeklappt unten.
+  // Einträge „Übersicht“ und „Kalender“, darunter die Pläne; archivierte eingeklappt unten.
   import { colorCss } from '../lib/colors';
   import { L } from '../lib/labels.de';
   import { NAME_MAX } from '../lib/limits';
   import { splitPlans } from '../lib/plans';
-  import type { PlanSummary } from '../lib/types';
+  import type { PlanSummary, ViewMode } from '../lib/types';
   import InlineEdit from './InlineEdit.svelte';
+
+  type OverallView = Exclude<ViewMode, 'plan'>;
+  const overall: { view: OverallView; icon: string; name: string }[] = [
+    { view: 'my_tasks', icon: '☑', name: L.myTasks },
+    { view: 'calendar', icon: '▦', name: L.calendar },
+  ];
 
   interface Props {
     plans: PlanSummary[];
     currentId: number | null;
-    myTasksOpen: boolean;
-    onmytasks: () => void;
+    mode: ViewMode;
+    onview: (view: OverallView) => void;
     onopen: (id: number) => void;
     oncreate: (name: string) => void;
   }
-  let { plans, currentId, myTasksOpen, onmytasks, onopen, oncreate }: Props = $props();
+  let { plans, currentId, mode, onview, onopen, oncreate }: Props = $props();
 
   let creating = $state(false);
   const groups = $derived(splitPlans(plans));
@@ -40,15 +46,19 @@
 {/snippet}
 
 <nav aria-label={L.plans}>
-  <button
-    class="plan my-tasks"
-    class:current={myTasksOpen}
-    aria-current={myTasksOpen ? 'page' : undefined}
-    onclick={onmytasks}
-  >
-    <span class="icon" aria-hidden="true">☑</span>
-    <span class="name">{L.myTasks}</span>
-  </button>
+  <div class="overall">
+    {#each overall as { view, icon, name } (view)}
+      <button
+        class="plan"
+        class:current={mode === view}
+        aria-current={mode === view ? 'page' : undefined}
+        onclick={() => onview(view)}
+      >
+        <span class="icon" aria-hidden="true">{icon}</span>
+        <span class="name">{name}</span>
+      </button>
+    {/each}
+  </div>
 
   <h2>{L.plans}</h2>
   {@render planList(groups.active)}
@@ -95,7 +105,7 @@
   .dot { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; }
   /* so breit wie der Farbpunkt, damit die Namen bündig stehen */
   .icon { flex: none; width: 0.7rem; display: grid; place-items: center; font-size: 0.85rem; }
-  .my-tasks { margin-bottom: 0.75rem; }
+  .overall { display: flex; flex-direction: column; gap: 2px; margin-bottom: 0.75rem; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .add { align-self: flex-start; background: none; border-color: transparent; color: var(--accent); }
   details { margin-top: 0.75rem; }

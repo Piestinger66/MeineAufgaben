@@ -38,6 +38,18 @@ export const L = {
   noOpenTasks: 'Keine offenen Aufgaben.',
   noSearchMatches: 'Keine offene Aufgabe passt zur Suche.',
 
+  calendar: 'Kalender',
+  calendarModes: { month: 'Monat', week: 'Woche' },
+  previousPeriod: { month: 'Voriger Monat', week: 'Vorige Woche' },
+  nextPeriod: { month: 'Nächster Monat', week: 'Nächste Woche' },
+  today: 'Heute',
+  calendarPlans: 'Pläne im Kalender',
+  plansShown: (shown: number, total: number) => `Pläne (${shown} von ${total})`,
+  moreTasks: (count: number) => `+${count} mehr`,
+  moreTasksOn: (count: number, day: string) => `${count} weitere am ${day} – Woche öffnen`,
+  startsOnly: 'nur Beginn, keine Fälligkeit',
+  noMatchesInPeriod: 'In diesem Zeitraum passt keine offene Aufgabe zur Suche.',
+
   planMenu: 'Planmenü',
   planName: 'Name des Plans',
   rename: 'Umbenennen',
@@ -177,14 +189,14 @@ export const L = {
   // Ansagen beim Ziehen per Tastatur (svelte-dnd-action, siehe lib/dnd.ts).
   dnd: {
     dragStarted: ({ itemLabel, position, count }) =>
-      `${itemLabel} aufgenommen, Position ${position} von ${count}. Pfeiltasten verschieben, Tab wechselt den Bucket, Leertaste legt ab.`,
+      `${itemLabel} aufgenommen, Position ${position} von ${count}. Pfeiltasten verschieben, Tab wechselt zum nächsten Bucket oder Tag, Leertaste legt ab.`,
     movedToPosition: ({ itemLabel, zoneLabel, position, count }) =>
       `${itemLabel} in ${zoneLabel}, Position ${position} von ${count}.`,
     movedToZoneStart: ({ itemLabel, zoneLabel }) => `${itemLabel} an den Anfang von ${zoneLabel}.`,
     movedToZoneEnd: ({ itemLabel, zoneLabel }) => `${itemLabel} ans Ende von ${zoneLabel}.`,
     dropped: ({ itemLabel, zoneLabel, position, count }) =>
       `${itemLabel} abgelegt in ${zoneLabel}, Position ${position} von ${count}.`,
-    zoneActiveInstruction: 'Tab wechselt den Bucket, Leertaste legt die Aufgabe hier ab.',
+    zoneActiveInstruction: 'Tab wechselt zum nächsten Bucket oder Tag, Leertaste legt die Aufgabe hier ab.',
     zoneDragDisabledInstruction: 'Hier kann nichts abgelegt werden.',
   } as AriaStrings,
   // Wiederholung (Plan 8)

@@ -23,12 +23,6 @@ Software und liegt unter `docs/plans/`. ✓ = erledigt.
 | 7 – Übersicht ✓ | Ansicht „Übersicht“ über alle aktiven Pläne: offene Aufgaben nach Fälligkeit gruppiert (Überfällig, Heute, Diese Woche, Später, Ohne Datum), Suche, Abhaken, Seitenpanel; zuletzt offene Ansicht wird gemerkt | Tagesblick „Was steht an?“ – v1.1 |
 | 8 – Wiederkehrende Aufgaben ✓ | Wiederholung je Aufgabe (täglich, Werktage, wöchentlich, alle 2 Wochen, monatlich, jährlich, benutzerdefiniert mit Wochentagen, optional „Endet am“); Abhaken legt die nächste Aufgabe an, Zurücknehmen nimmt sie wieder weg; ↻ auf Karte, Liste und Übersicht | Routinen laufen von selbst weiter – v1.2 |
 | 9 – Links an Aufgaben ✓ | Je Aufgabe Links auf Webseiten, OneNote-Notizen, gespeicherte E-Mails, Dokumente und Ordner; öffnen per Klick mit Positivliste; 🔗 auf Karte und Übersicht | Unterlagen sind einen Klick entfernt – v1.3 |
+| 10 – Kalender ✓ | Ansicht „Kalender“ über alle aktiven Pläne: Monat und Woche, offene Aufgaben am Fälligkeitstag, Verschieben per Drag & Drop, Pläne ausblenden, Suche | Termine auf einen Blick – v1.4 |
 
-## Später
-
-- Zeitplan-/Kalenderansicht, dann Proton-Kalender (voraussichtlich ICS über `task.uid`)
-- Diagramme
-- Dateianhänge
-- Seitenpanel in der Breite verstellbar: Griff am linken Rand, Mindest-/Höchstbreite,
-  per Tastatur bedienbar, Breite wird gemerkt (Wunsch vom 2026-12-08; lange
-  Checklisten-Einträge brechen seitdem schon um)
+Weitere Vorhaben sind derzeit nicht geplant.
