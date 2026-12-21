@@ -29,6 +29,7 @@ Benachrichtigungen, keine Synchronisation.
 
 ### Später (nicht im MVP)
 - Kalenderansicht → Entwurf siehe Abschnitt „Erweiterung: Kalender (Plan 10)“
+- Infobereich und tägliche Erinnerung → Entwurf siehe Abschnitt „Erweiterung: Infobereich und Erinnerungen (Plan 11)“
 - Wiederkehrende Aufgaben → Entwurf siehe Abschnitt „Erweiterung: Wiederkehrende Aufgaben (Plan 8)“
 - Plan-übergreifende Ansicht „Meine Aufgaben“ → Entwurf siehe Abschnitt „Erweiterung: Meine Aufgaben (Plan 7)“
 
@@ -405,3 +406,85 @@ Stand: 2026-12-20 · abgestimmt im Brainstorming
 - vitest: Raster (Monats-/Jahreswechsel, Schaltjahr, Zeitumstellung), Verteilung auf Tage,
   Verschieben mit Beginn. pytest: Einstellung (speichern, lesen, 422, Schutz), Verschieben mit
   Wiederholung. Browserabnahme im Testordner (hell/dunkel), Fenstertest durch den Nutzer.
+
+## Erweiterung: Infobereich und Erinnerungen (Plan 11)
+
+Stand: 2026-12-21 · abgestimmt im Brainstorming
+
+**Zweck:** An fällige Aufgaben erinnert werden, auch wenn das Fenster nicht offen ist.
+
+### Oberfläche und Verhalten
+
+- **Einstellungen** im Dialog **Start und Erinnerung** (Knopf in der Fußzeile neben „Sicherungen“;
+  ein Menü eignet sich schlecht für eine Uhrzeit-Eingabe): **Mit Windows starten** (Standard aus;
+  trägt die App in den Windows-Autostart ein bzw. aus) und **Tägliche Erinnerung um [HH:MM]**
+  (Standard an, 08:00).
+- **Infobereich:** Solange die App läuft, steht ihr Symbol neben der Uhr. Tooltip mit Stand,
+  z. B. „Meine Aufgaben – heute 3 fällig, 1 überfällig“. Klick öffnet das Fenster, Rechtsklick
+  zeigt **Öffnen** und **Beenden**.
+- **X am Fenster blendet aus**, statt zu beenden; beim ersten Mal ein Hinweis „Meine Aufgaben
+  läuft im Infobereich weiter“. Beendet wird nur über **Beenden** im Symbolmenü.
+- **Autostart** startet ohne Fenster und ohne Ladeanzeige, nur mit Symbol. Doppelklick auf die
+  Desktop-Verknüpfung zeigt das (auch ausgeblendete) Fenster sofort.
+- **Tägliche Erinnerung:** ab der eingestellten Uhrzeit einmal am Tag eine
+  Windows-Benachrichtigung „Heute fällig: 3 · Überfällig: 1“ mit bis zu drei Titeln. Gezählt
+  werden offene Aufgaben aktiver Pläne. Ist nichts fällig, kommt keine Meldung. Klick öffnet das
+  Fenster mit der Übersicht. War der PC zur Uhrzeit aus, kommt die Meldung beim nächsten Start.
+- **Nicht im Umfang:** Erinnerung je Aufgabe, Uhrzeiten an Aufgaben, Schlummern, Ton-Einstellungen.
+
+### Architektur
+
+- **Keine neuen Pakete.** Symbol und Meldung über `Shell_NotifyIconW` per `ctypes`; Windows 10/11
+  zeigt die Sprechblase als Benachrichtigung, ein Klick kommt als `NIN_BALLOONUSERCLICK`.
+- `tray.py`: Symbol, Menü, Meldung, Klicks; eigener Thread mit Nachrichtenschleife und
+  verborgenem Nachrichtenfenster.
+- `autostart.py`: Wert `MeineAufgaben` unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+  lesen/setzen/löschen über `winreg`. Befehl: `"<uvw.exe>" run --project "<backend>"
+  meineaufgaben-start --hintergrund`. Der Zustand wird nicht gespeichert, sondern jedes Mal aus
+  der Registry gelesen.
+- `services/reminder.py`: reine Logik (fällig? Zählung, Text). Ein Thread prüft jede Minute;
+  ist die Erinnerung fällig, wird ihr Zeitpunkt (heute, eingestellte Uhrzeit) in
+  `reminder_last_date` gemerkt und ggf. gemeldet. Fällig ist sie, sobald die Uhrzeit erreicht
+  und der gemerkte Zeitpunkt älter ist – wer die Uhrzeit auf später stellt, wird am selben Tag
+  noch einmal erinnert (Handtest: nur der Tag gemerkt, neue Uhrzeit wurde ignoriert).
+- `window.py`: `--hintergrund` erzeugt das Fenster verborgen; `closing` blendet aus, außer beim
+  Beenden (dann wie bisher Lage merken und Löschfrist abwarten). `bring_process_to_front` findet
+  auch verborgene Fenster und zeigt sie. Der Klick auf die Meldung ruft im Frontend den Wechsel
+  zur Übersicht auf.
+- **Einstellungen** in `app_setting`: `reminder` (`enabled`, `time`), `reminder_last_date`,
+  `hide_hint_shown`. API: `GET/PUT /api/settings/reminder`, `GET/PUT /api/settings/autostart`.
+  Keine Migration.
+
+### Fehlerbehandlung und Sicherheit
+
+- Fehler beim Setzen des Autostarts kommen als verständliche Meldung zurück; der Schalter zeigt
+  danach den echten Stand.
+- Lässt sich das Symbol nicht anlegen (z. B. außerhalb von Windows), läuft die App wie bisher:
+  X beendet dann.
+- Registry-Wert nur aus festen Pfaden, keine Eingaben aus der Oberfläche, keine Shell.
+- Neue Endpunkte hinter Sitzungs-, Header- und Origin-Prüfung; Uhrzeit streng `HH:MM`.
+- Meldungstext nur als reiner Text, auf die Windows-Grenzen gekürzt (Titel 63, Text 255 Zeichen).
+- Security-Scan der Änderungen vor dem Release (Start nach Bestätigung).
+
+### Tests
+
+- pytest: Fälligkeit der Erinnerung (vor/nach Uhrzeit, schon gemeldet, Tageswechsel), Zählung
+  und Text (Kürzen, archivierte Pläne, erledigte Aufgaben), Registry-Befehl, Einstellungs-API
+  (speichern, lesen, 422, Schutz), Fensterhaken mit Ersatzobjekten.
+- vitest/Browser: Dialog „Start und Erinnerung“ hell/dunkel.
+- Handtest durch den Nutzer: Autostart nach Anmeldung, Meldung und Klick, X, Beenden,
+  Doppelklick bei ausgeblendetem Fenster.
+
+### Umsetzung: Abweichungen vom Entwurf
+
+- Einstellungen in einem eigenen Dialog statt im Darstellungsmenü (Uhrzeit-Eingabe).
+- Fälligkeit über den gemerkten Zeitpunkt statt nur den Tag (siehe Architektur); im Handtest
+  wurde eine später gestellte Uhrzeit sonst übergangen.
+- Ein zweiter Start schickt zuerst eine Nachricht an das verborgene Symbolfenster
+  (`MeineAufgaben.Infobereich`); erst ohne Antwort greift das bisherige Nach-vorne-Holen.
+- Herunterfahren: `WM_QUERYENDSESSION` wird per Fenster-Subclass abgefangen, bevor WinForms das
+  Schließen sieht; das Programm beendet sich dann wirklich, statt nur auszublenden.
+- Beim Start im Hintergrund wird das (unsichtbare) Fenster nicht nach vorne geholt, damit es
+  nach der Anmeldung anderen Programmen nicht den Fokus nimmt.
+- Handtest 2026-12-21 bestanden: Autostart, Benachrichtigung und Klick, X mit Hinweis,
+  Beenden, Doppelklick, Herunterfahren, Neustart des Explorers.

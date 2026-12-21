@@ -6,6 +6,13 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Infobereich und tägliche Erinnerung:** Meine Aufgaben zeigt ein Symbol neben der Uhr und
+  läuft nach dem X im Hintergrund weiter; beendet wird über das Symbol. Auf Wunsch startet es mit
+  Windows. Einmal am Tag erinnert eine Windows-Benachrichtigung an heute fällige und überfällige
+  Aufgaben; ein Klick öffnet die Übersicht. Einstellbar unter **Start und Erinnerung**.
+
 ### Behoben
 
 - **Wiederholung über die API:** Fehlten beim Setzen einer Wiederholung `until`, `interval` oder

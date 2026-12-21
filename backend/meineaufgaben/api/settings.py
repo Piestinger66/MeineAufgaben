@@ -1,16 +1,42 @@
 """Einstellungen: zuletzt geöffneter Plan und zuletzt offene Ansicht (Fenstertitel),
-Darstellung, Ansicht je Plan."""
+Darstellung, Ansicht je Plan, tägliche Erinnerung, Autostart."""
+
+from typing import Protocol
 
 from fastapi import APIRouter, Request
 
 from meineaufgaben.api.deps import SessionDep, show_plan_in_title
-from meineaufgaben.schemas import CalendarView, CurrentPlan, CurrentView, PlanView, ThemeSetting
+from meineaufgaben.errors import DomainError
+from meineaufgaben.schemas import (
+    AutostartSetting,
+    AutostartState,
+    CalendarView,
+    CurrentPlan,
+    CurrentView,
+    PlanView,
+    ReminderSetting,
+    ThemeSetting,
+)
 from meineaufgaben.services import settings as settings_service
 
 router = APIRouter(prefix="/api/settings", tags=["Einstellungen"])
 
 # Fenstertitel der plan-übergreifenden Ansichten
 VIEW_TITLES = {"my_tasks": "Übersicht", "calendar": "Kalender"}
+
+
+class AutostartSwitch(Protocol):
+    """Schalter „Mit Windows starten“ (autostart.Autostart, im Test ein Ersatz)."""
+
+    def is_enabled(self) -> bool: ...
+
+    def set_enabled(self, enabled: bool) -> None: ...
+
+
+def _autostart_state(switch: AutostartSwitch | None) -> AutostartState:
+    if switch is None:
+        return AutostartState(available=False, enabled=False)
+    return AutostartState(available=True, enabled=switch.is_enabled())
 
 
 @router.get("/current-plan")
@@ -60,6 +86,35 @@ def read_calendar_view(session: SessionDep) -> CalendarView:
 @router.put("/calendar-view")
 def set_calendar_view(data: CalendarView, session: SessionDep) -> CalendarView:
     return settings_service.set_calendar_view(session, data)
+
+
+@router.get("/reminder")
+def read_reminder(session: SessionDep) -> ReminderSetting:
+    return settings_service.reminder(session)
+
+
+@router.put("/reminder")
+def set_reminder(data: ReminderSetting, session: SessionDep) -> ReminderSetting:
+    return settings_service.set_reminder(session, data)
+
+
+@router.get("/autostart")
+def read_autostart(request: Request) -> AutostartState:
+    return _autostart_state(request.app.state.autostart)
+
+
+@router.put("/autostart")
+def set_autostart(data: AutostartSetting, request: Request) -> AutostartState:
+    switch = request.app.state.autostart
+    if switch is None:
+        raise DomainError("autostart_unavailable", "Der Autostart geht nur im Programmfenster.")
+    try:
+        switch.set_enabled(data.enabled)
+    except OSError as exc:
+        raise DomainError(
+            "autostart_failed", f"Windows hat den Autostart nicht geändert: {exc.strerror or exc}"
+        ) from exc
+    return _autostart_state(switch)
 
 
 @router.get("/plans/{plan_id}/view")

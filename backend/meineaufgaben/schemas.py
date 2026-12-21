@@ -173,6 +173,27 @@ class CalendarView(Input):
     )
 
 
+ReminderTime = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class ReminderSetting(Input):
+    """Tägliche Erinnerung: an/aus und Uhrzeit (Ortszeit, HH:MM)."""
+
+    enabled: bool = True
+    time: ReminderTime = "08:00"
+
+
+class AutostartSetting(Input):
+    enabled: bool
+
+
+class AutostartState(BaseModel):
+    """available: false im Browserbetrieb oder wenn uvw.exe fehlt – dann kein Schalter."""
+
+    available: bool
+    enabled: bool
+
+
 class TaskCreate(Input):
     title: Title
 

@@ -227,6 +227,15 @@ export const L = {
   save: 'Speichern',
   cancel: 'Abbrechen',
   close: 'Schließen',
+  startup: 'Start und Erinnerung',
+  startWithWindows: 'Mit Windows starten',
+  startWithWindowsHint:
+    'Meine Aufgaben startet bei der Anmeldung unsichtbar und zeigt sein Symbol neben der Uhr. Das X am Fenster blendet es aus; beendet wird über das Symbol.',
+  startWithWindowsUnavailable: 'Nur im Programmfenster verfügbar.',
+  dailyReminder: 'Tägliche Erinnerung um',
+  reminderTime: 'Uhrzeit der Erinnerung',
+  dailyReminderHint:
+    'Einmal am Tag eine Windows-Benachrichtigung, wenn Aufgaben heute fällig oder überfällig sind. Ein Klick darauf öffnet die Übersicht.',
   delete: 'Löschen',
 
   errors: {

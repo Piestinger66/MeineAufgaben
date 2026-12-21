@@ -128,6 +128,9 @@ def start_env(tmp_path, monkeypatch, frontend):
     shown = []
     monkeypatch.setattr(launcher, "show_error", shown.append)
     monkeypatch.setattr(launcher, "start_splash", lambda: FakeSplash(events))
+    # Kein echtes Symbol einer laufenden Instanz suchen
+    monkeypatch.setattr(launcher, "signal_running_instance", lambda: False)
+    monkeypatch.setattr(launcher.sys, "argv", ["meineaufgaben-start"])
     events.clear()
     return shown
 
@@ -279,3 +282,50 @@ def test_uvw_missing_is_an_error(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher.shutil, "which", lambda name: None)
     with pytest.raises(LauncherError, match="uvw"):
         launcher.find_uvw({"UV": str(tmp_path / "uv.exe")})
+
+
+# --- Hintergrundstart (Autostart) und zweiter Start ----------------------------------
+
+
+def test_background_flag_is_read():
+    assert launcher.wants_background(["--hintergrund"]) is True
+    assert launcher.wants_background([]) is False
+
+
+def test_background_start_opens_hidden_window_without_splash(start_env, monkeypatch):
+    opened = []
+    monkeypatch.setattr(launcher.sys, "argv", ["meineaufgaben-start", "--hintergrund"])
+    monkeypatch.setattr(
+        launcher, "open_window", lambda on_shown, background=False: opened.append(background)
+    )
+    launcher.main()
+    assert opened == [True]
+    assert "splash" not in events
+
+
+def test_second_start_asks_tray_first(monkeypatch):
+    calls = []
+    monkeypatch.setattr(launcher, "signal_running_instance", lambda: calls.append("tray") or True)
+    monkeypatch.setattr(launcher, "bring_running_to_front", lambda pid: calls.append("alt"))
+    launcher.show_running_instance(pid=42)
+    assert calls == ["tray"]
+
+
+def test_second_start_without_tray_uses_old_way(monkeypatch):
+    calls = []
+    monkeypatch.setattr(launcher, "signal_running_instance", lambda: False)
+    monkeypatch.setattr(launcher, "bring_running_to_front", lambda pid: calls.append(pid) or True)
+    monkeypatch.setattr(launcher, "show_info", lambda message: calls.append("hinweis"))
+    launcher.show_running_instance(pid=42)
+    assert calls == [42]
+
+
+def test_background_start_while_running_stays_quiet(start_env, monkeypatch, tmp_path):
+    from meineaufgaben.instance import single_instance
+
+    calls = []
+    monkeypatch.setattr(launcher.sys, "argv", ["meineaufgaben-start", "--hintergrund"])
+    monkeypatch.setattr(launcher, "show_running_instance", lambda pid: calls.append(pid))
+    with single_instance(tmp_path / "data"):
+        launcher.main()
+    assert calls == []

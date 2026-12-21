@@ -35,6 +35,19 @@ Sicherung nicht durchrutschen. Die Oberfläche übergibt nur die Nummer des Link
 Adressen einzelner Mails auf `mail.proton.me` gehen an die Proton-App; den Aufruf baut das
 Programm selbst aus der geprüften Kennung, gespeicherte `proton-inbox:`-Adressen lehnt es ab.
 
+Der Autostart ist ein Eintrag `MeineAufgaben` unter
+`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, nur für das eigene Windows-Konto. Er
+enthält genau `"<uvw.exe>" run --project "<backend>" meineaufgaben-start --hintergrund`, gebaut
+aus festen Pfaden der Installation; die Oberfläche schaltet nur an oder aus. Den Zustand liest
+das Programm jedes Mal aus der Registry. Die Einstellungen dazu (`/api/settings/reminder`,
+`/api/settings/autostart`) stehen hinter Sitzung, Header und Origin; die Uhrzeit muss streng
+`HH:MM` sein.
+
+Ein zweiter Start meldet sich beim laufenden Programm nur mit einer festen Fensternachricht an
+dessen verborgenes Symbolfenster („Fenster zeigen“); Daten oder Befehle gehen dabei nicht über.
+Benachrichtigungen und Tooltip zeigen Aufgabentitel als reinen Text, gekürzt auf die Grenzen von
+Windows.
+
 Unterprozesse (Frontend-Build, Ladeanzeige beim Start, Desktop-Verknüpfung) laufen mit festen
 Befehlen; Eingaben aus der Oberfläche fließen nie ein. Die Desktop-Verknüpfung legt ein festes
 PowerShell-Skript an. Es bekommt die Pfade über Umgebungsvariablen, damit Sonderzeichen darin

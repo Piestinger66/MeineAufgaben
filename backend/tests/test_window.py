@@ -7,6 +7,7 @@ from pathlib import Path
 from meineaufgaben.window import (
     APP_USER_MODEL_ID,
     FLUSH_HOOK,
+    close_or_hide,
     flush_before_close,
     set_app_user_model_id,
 )
@@ -250,3 +251,55 @@ def test_front_when_shown_reports_even_if_window_never_appears(monkeypatch):
     reported = []
     window_module.front_when_shown(FakeWindowWithEvents(False), lambda: reported.append(True))
     assert reported == [True]
+
+
+# --- X am Fenster: ausblenden oder schließen ---------------------------------------------
+
+
+class Controller:
+    def __init__(self, hide):
+        self.hide = hide
+        self.hidden_calls = 0
+
+    def should_hide(self):
+        return self.hide
+
+    def hidden(self):
+        self.hidden_calls += 1
+
+
+class HidingWindow:
+    def __init__(self):
+        self.was_hidden = threading.Event()
+
+    def hide(self):
+        self.was_hidden.set()
+
+
+def test_close_hides_when_tray_is_there():
+    window, calls, controller = HidingWindow(), [], Controller(True)
+    handler = close_or_hide(
+        window,
+        controller,
+        remember=lambda: calls.append("merken"),
+        flush=lambda: calls.append("leeren"),
+    )
+    assert handler() is False
+    assert window.was_hidden.wait(2)  # Ausblenden läuft im eigenen Thread
+    deadline = time.monotonic() + 2
+    while controller.hidden_calls == 0 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert controller.hidden_calls == 1
+    assert calls == []
+
+
+def test_close_quits_without_tray():
+    calls = []
+    handler = close_or_hide(
+        HidingWindow(),
+        Controller(False),
+        remember=lambda: calls.append("merken"),
+        flush=lambda: calls.append("leeren") or False,
+    )
+    assert handler() is False  # flush bricht das erste Schließen ab, wie bisher
+    assert calls == ["merken", "leeren"]

@@ -24,5 +24,13 @@ Software und liegt unter `docs/plans/`. ✓ = erledigt.
 | 8 – Wiederkehrende Aufgaben ✓ | Wiederholung je Aufgabe (täglich, Werktage, wöchentlich, alle 2 Wochen, monatlich, jährlich, benutzerdefiniert mit Wochentagen, optional „Endet am“); Abhaken legt die nächste Aufgabe an, Zurücknehmen nimmt sie wieder weg; ↻ auf Karte, Liste und Übersicht | Routinen laufen von selbst weiter – v1.2 |
 | 9 – Links an Aufgaben ✓ | Je Aufgabe Links auf Webseiten, OneNote-Notizen, gespeicherte E-Mails, Dokumente und Ordner; öffnen per Klick mit Positivliste; 🔗 auf Karte und Übersicht | Unterlagen sind einen Klick entfernt – v1.3 |
 | 10 – Kalender ✓ | Ansicht „Kalender“ über alle aktiven Pläne: Monat und Woche, offene Aufgaben am Fälligkeitstag, Verschieben per Drag & Drop, Pläne ausblenden, Suche | Termine auf einen Blick – v1.4 |
+| 11 – Infobereich und Erinnerungen ✓ | Symbol neben der Uhr, X blendet aus, Autostart mit Windows, tägliche Windows-Benachrichtigung zu fälligen und überfälligen Aufgaben, Klick öffnet die Übersicht; Dialog „Start und Erinnerung“ | Erinnert, auch wenn das Fenster zu ist – v1.5 |
 
-Weitere Vorhaben sind derzeit nicht geplant.
+### Geplant
+
+| Plan | Inhalt |
+|---|---|
+| 12 – Schnellerfassung | Neue Aufgabe direkt in Übersicht und Kalender, mit Wahl des Plans |
+| 13 – Verschieben und Kopieren | Aufgaben zwischen Plänen verschieben oder kopieren |
+| 14 – ICS-Export | Fällige Aufgaben als Kalenderdatei für andere Kalender-Apps |
+| 15 – Drucken und PDF | Plan, Liste oder Übersicht übersichtlich drucken bzw. als PDF speichern |

@@ -6,20 +6,43 @@ damit einen anderen Ursprung) hat.
 """
 
 import json
+from datetime import datetime
 
 from pydantic import ValidationError
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from meineaufgaben.db.models import AppSetting, Plan
-from meineaufgaben.schemas import CalendarView, CurrentView, PlanView, Theme, ThemeSetting, ViewMode
+from meineaufgaben.schemas import (
+    CalendarView,
+    CurrentView,
+    PlanView,
+    ReminderSetting,
+    Theme,
+    ThemeSetting,
+    ViewMode,
+)
 from meineaufgaben.services.plans import get_plan
 
 CURRENT_PLAN = "current_plan_id"
 CURRENT_VIEW = "current_view"
 THEME = "theme"
 CALENDAR_VIEW = "calendar_view"
-KNOWN_KEYS = frozenset({CURRENT_PLAN, CURRENT_VIEW, THEME, CALENDAR_VIEW})
+REMINDER = "reminder"
+# Name aus der ersten Fassung, die nur den Tag speicherte; ein alter Tag gilt als 0:00 Uhr
+REMINDER_LAST = "reminder_last_date"
+HIDE_HINT_SHOWN = "hide_hint_shown"
+KNOWN_KEYS = frozenset(
+    {
+        CURRENT_PLAN,
+        CURRENT_VIEW,
+        THEME,
+        CALENDAR_VIEW,
+        REMINDER,
+        REMINDER_LAST,
+        HIDE_HINT_SHOWN,
+    }
+)
 PLAN_VIEW_PREFIX = "plan_view:"
 
 
@@ -131,6 +154,44 @@ def calendar_view(session: Session) -> CalendarView:
 def set_calendar_view(session: Session, view: CalendarView) -> CalendarView:
     _write(session, CALENDAR_VIEW, view.model_dump(mode="json"))
     return view
+
+
+def reminder(session: Session) -> ReminderSetting:
+    """Tägliche Erinnerung; Standard, wenn nichts (Gültiges) gespeichert ist."""
+    stored = _read(session, REMINDER)
+    if stored is None:
+        return ReminderSetting()
+    try:
+        return ReminderSetting.model_validate(stored)
+    except ValidationError:
+        return ReminderSetting()
+
+
+def set_reminder(session: Session, value: ReminderSetting) -> ReminderSetting:
+    _write(session, REMINDER, value.model_dump(mode="json"))
+    return value
+
+
+def reminder_last(session: Session) -> datetime | None:
+    """Zeitpunkt der letzten Erinnerung (auch wenn nichts fällig war und nichts gezeigt wurde)."""
+    stored = _read(session, REMINDER_LAST)
+    try:
+        return datetime.fromisoformat(stored) if isinstance(stored, str) else None
+    except ValueError:
+        return None
+
+
+def set_reminder_last(session: Session, moment: datetime) -> None:
+    _write(session, REMINDER_LAST, moment.isoformat(timespec="minutes"))
+
+
+def hide_hint_shown(session: Session) -> bool:
+    """Wurde schon einmal erklärt, dass X nur ausblendet?"""
+    return _read(session, HIDE_HINT_SHOWN) is True
+
+
+def set_hide_hint_shown(session: Session) -> None:
+    _write(session, HIDE_HINT_SHOWN, True)
 
 
 def forget_plan(session: Session, plan_id: int) -> None:

@@ -31,9 +31,13 @@ from meineaufgaben.instance import (
     single_instance,
 )
 from meineaufgaben.splash import Splash
+from meineaufgaben.tray import signal_running_instance
 
 FRONTEND_DIR = PROJECT_ROOT / "frontend"
 BACKEND_DIR = PROJECT_ROOT / "backend"
+
+# Start aus dem Windows-Autostart (autostart.py): ohne Fenster und Ladeanzeige, nur mit Symbol.
+BACKGROUND_ARG = "--hintergrund"
 
 # Alles, was in den Build eingeht. Fehlende Einträge werden übersprungen.
 BUILD_INPUTS = (
@@ -182,10 +186,17 @@ def start_splash() -> Splash:
     return Splash.start(Path(sys.executable))
 
 
-def open_window(on_shown: Callable[[], None]) -> None:
+class _NoSplash:
+    """Hintergrundstart: keine Ladeanzeige – aber dieselbe Schnittstelle."""
+
+    def close(self) -> None:
+        pass
+
+
+def open_window(on_shown: Callable[[], None], background: bool = False) -> None:
     from meineaufgaben.window import run_window
 
-    run_window(on_shown=on_shown)
+    run_window(on_shown=on_shown, background=background)
 
 
 def bring_running_to_front(pid: int) -> bool:
@@ -194,22 +205,35 @@ def bring_running_to_front(pid: int) -> bool:
     return bring_process_to_front(pid)
 
 
+def wants_background(args: list[str]) -> bool:
+    return BACKGROUND_ARG in args
+
+
+def show_running_instance(pid: int | None) -> None:
+    """Zweiter Start: laufendes Fenster zeigen – erst über das Symbol im Infobereich (klappt
+    auch, wenn das Fenster ausgeblendet ist), sonst direkt. Der Hinweis ist nur Notlösung
+    (Browserbetrieb, Fenster öffnet sich noch) – er kann hinter anderen Fenstern landen."""
+    if signal_running_instance():
+        return
+    if pid is None or not bring_running_to_front(pid):
+        show_info(ALREADY_RUNNING_MESSAGE)
+
+
 def main() -> None:
     data_dir = load_settings().data_dir
+    background = wants_background(sys.argv[1:])
     # Sperre zuerst: Ein zweiter Start darf weder bauen noch das Protokoll der laufenden
     # Instanz überschreiben.
     try:
         with single_instance(data_dir):
-            _start(data_dir)
+            _start(data_dir, background)
     except AlreadyRunning:
-        # Am liebsten das laufende Fenster nach vorne holen; der Hinweis ist nur Notlösung
-        # (Browserbetrieb, Fenster öffnet sich noch) – er kann hinter anderen Fenstern landen.
-        pid = running_pid(data_dir)
-        if pid is None or not bring_running_to_front(pid):
-            show_info(ALREADY_RUNNING_MESSAGE)
+        # Autostart, obwohl das Programm schon läuft (z. B. von Hand gestartet): nichts zeigen.
+        if not background:
+            show_running_instance(running_pid(data_dir))
 
 
-def _start(data_dir: Path) -> None:
+def _start(data_dir: Path, background: bool = False) -> None:
     log_path = data_dir / "logs" / "start.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "w", encoding="utf-8") as log:
@@ -221,14 +245,17 @@ def _start(data_dir: Path) -> None:
             sys.stderr = log
         # Zuerst die Ladeanzeige: Alles danach (Frontend-Build, Importe, .NET/WebView2) kann
         # beim ersten Start nach dem Hochfahren einige Sekunden dauern.
-        splash = start_splash()
+        splash = _NoSplash() if background else start_splash()
         try:
             prepare_frontend(
                 FRONTEND_DIR,
                 lambda args: run_logged(args, log, FRONTEND_DIR),
                 shutil.which("npm"),
             )
-            open_window(splash.close)
+            if background:
+                open_window(splash.close, background=True)
+            else:
+                open_window(splash.close)
         except LauncherError as exc:
             log.write(f"\nFEHLER: {exc}\n")
             splash.close()  # sonst läge die Anzeige („immer oben“) über der Meldung

@@ -50,11 +50,13 @@ def create_app(
     port: int = DEV_PORT,
     session_token: str | None = None,
     set_window_title: Callable[[str], None] | None = None,
+    autostart: settings_api.AutostartSwitch | None = None,
 ) -> FastAPI:
     """settings: Datenordner. port: Port, unter dem die Oberfläche läuft (bestimmt den
     erlaubten Ursprung). session_token: Geheimnis vorgeben (window.py braucht es schon beim
     Anlegen des Fensters), sonst ein neues. set_window_title: Fenstertitel setzen – nur im
-    pywebview-Fenster."""
+    pywebview-Fenster. autostart: Schalter „Mit Windows starten“ – nur im
+    Programmfenster, sonst None."""
     settings = settings or load_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     # Vor einer Migration sichern, migrieren, einmal täglich sichern (services/startup.py).
@@ -73,6 +75,7 @@ def create_app(
     app.state.session_token = session_token or new_session_token()
     app.state.sessions = SessionStore()
     app.state.set_window_title = set_window_title or (lambda _title: None)
+    app.state.autostart = autostart
 
     allowed_origins = {own_origin(port)}
     if settings.dev_origin is not None:

@@ -25,6 +25,16 @@ describe('API für Einstellungen', () => {
       { view: 'my_tasks' },
     ],
     ['getCalendarView', () => api.getCalendarView(), 'GET', '/api/settings/calendar-view', undefined],
+    ['getReminder', () => api.getReminder(), 'GET', '/api/settings/reminder', undefined],
+    [
+      'setReminder',
+      () => api.setReminder({ enabled: false, time: '06:45' }),
+      'PUT',
+      '/api/settings/reminder',
+      { enabled: false, time: '06:45' },
+    ],
+    ['getAutostart', () => api.getAutostart(), 'GET', '/api/settings/autostart', undefined],
+    ['setAutostart', () => api.setAutostart(true), 'PUT', '/api/settings/autostart', { enabled: true }],
     [
       'setCalendarView',
       () => api.setCalendarView({ mode: 'week', hidden_plan_ids: [3] }),

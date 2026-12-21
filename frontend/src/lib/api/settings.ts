@@ -1,6 +1,13 @@
-// API für Einstellungen: Darstellung, gemerkte Ansicht je Plan und zuletzt offene Ansicht
-// (Plan, „Übersicht“ oder „Kalender“).
-import type { CalendarView, PlanView, Theme, ViewMode } from '../types';
+// API für Einstellungen: Darstellung, gemerkte Ansicht je Plan, zuletzt offene Ansicht
+// (Plan, „Übersicht“ oder „Kalender“), tägliche Erinnerung und Autostart.
+import type {
+  AutostartState,
+  CalendarView,
+  PlanView,
+  ReminderSetting,
+  Theme,
+  ViewMode,
+} from '../types';
 import { request } from './client';
 
 export const getTheme = (): Promise<{ theme: Theme }> => request('GET', '/settings/theme');
@@ -18,3 +25,9 @@ export const getCalendarView = (): Promise<CalendarView> =>
   request('GET', '/settings/calendar-view');
 export const setCalendarView = (view: CalendarView): Promise<CalendarView> =>
   request('PUT', '/settings/calendar-view', view);
+export const getReminder = (): Promise<ReminderSetting> => request('GET', '/settings/reminder');
+export const setReminder = (value: ReminderSetting): Promise<ReminderSetting> =>
+  request('PUT', '/settings/reminder', value);
+export const getAutostart = (): Promise<AutostartState> => request('GET', '/settings/autostart');
+export const setAutostart = (enabled: boolean): Promise<AutostartState> =>
+  request('PUT', '/settings/autostart', { enabled });

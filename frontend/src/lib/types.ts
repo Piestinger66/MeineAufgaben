@@ -164,3 +164,15 @@ export interface BackupList {
 export interface RestoreResult {
   safety_backup: string;
 }
+
+/** Tägliche Erinnerung (backend: schemas.ReminderSetting). time: HH:MM, Ortszeit. */
+export interface ReminderSetting {
+  enabled: boolean;
+  time: string;
+}
+
+/** „Mit Windows starten“. available: false im Browserbetrieb – dann kein Schalter. */
+export interface AutostartState {
+  available: boolean;
+  enabled: boolean;
+}

@@ -254,6 +254,35 @@ gespeichert. Bei **Wie Windows** steht dahinter, was gerade gilt, etwa „Wie Wi
 Steht Windows auf hell, sieht **Wie Windows** deshalb genauso aus wie **Hell**; der Unterschied
 zeigt sich erst, wenn Windows auf dunkel umschaltet.
 
+## Infobereich, Autostart und Erinnerung
+
+Solange Meine Aufgaben läuft, steht sein Symbol rechts unten neben der Uhr. Mit der Maus darauf
+siehst du den Stand, etwa „Meine Aufgaben – heute 3 fällig, 1 überfällig“. Ein Klick auf das
+Symbol öffnet das Fenster, ein Rechtsklick zeigt **Öffnen** und **Beenden**.
+
+- **X am Fenster** blendet das Programm nur aus, es läuft im Infobereich weiter. Beim ersten
+  Mal erklärt das ein Hinweis. Ganz beendet wird es über **Beenden** im Symbolmenü.
+- **Desktop-Verknüpfung:** Läuft das Programm schon, holt ein Doppelklick das (auch
+  ausgeblendete) Fenster nach vorne, statt ein zweites zu starten.
+
+Unten in der Seitenleiste öffnet **Start und Erinnerung** die Einstellungen dazu. Jede Änderung
+gilt sofort.
+
+- **Mit Windows starten:** Meine Aufgaben startet nach der Anmeldung unsichtbar, ohne Fenster
+  und Ladeanzeige, nur mit dem Symbol. Standard ist aus. Abschalten geht hier oder im
+  Task-Manager unter **Autostart von Apps**. Im Browserbetrieb ist der Schalter gesperrt.
+- **Tägliche Erinnerung um …:** Ab dieser Uhrzeit (Standard 08:00) kommt einmal am Tag eine
+  Windows-Benachrichtigung, wenn Aufgaben heute fällig oder überfällig sind. Sie nennt die Anzahl
+  und bis zu drei Titel. Ein Klick darauf öffnet die Übersicht. Gezählt werden offene Aufgaben
+  aktiver Pläne; ist nichts fällig, kommt keine Meldung.
+
+War der PC zur Uhrzeit aus, kommt die Erinnerung beim nächsten Start. Stellst du die Uhrzeit auf
+später, wirst du am selben Tag zur neuen Zeit noch einmal erinnert. Erscheint gar keine
+Benachrichtigung, prüfe in Windows, ob **Nicht stören** an ist (Klick auf die Uhr oder
+Einstellungen → System → Benachrichtigungen).
+
+Ohne Infobereich, etwa im Browserbetrieb, beendet das X das Programm wie bisher.
+
 ## Deine Daten
 
 Alle Daten liegen im Ordner `data` im Programmordner. Es geht nichts ins Internet.
@@ -307,7 +336,13 @@ unberührt.
 ## Wenn das Programm nicht startet
 
 - **„Meine Aufgaben ist bereits geöffnet“:** Das Programm läuft schon, schau in die
-  Taskleiste. Es kann immer nur einmal gleichzeitig laufen.
+  Taskleiste und neben die Uhr. Es kann immer nur einmal gleichzeitig laufen. Läuft es
+  ausgeblendet im Infobereich, holt ein Doppelklick auf die Verknüpfung nur das Fenster nach vorne.
+- **Im Task-Manager heißt es anders:** Läuft Meine Aufgaben ohne Fenster, steht es im
+  Task-Manager unter Umständen als „Ahnengrün“ (mit dessen Symbol), obwohl Ahnengrün gar nicht
+  geöffnet ist. Beide Desktop-Verknüpfungen starten über dasselbe Hilfsprogramm `uvw.exe`, und
+  Windows nimmt Namen und Symbol der ersten Verknüpfung, die es dazu findet. Das ist nur eine
+  Anzeigefrage. Zum Beenden besser **Beenden** im Symbolmenü neben der Uhr nehmen.
 - **Eine andere Fehlermeldung:** Die Einzelheiten stehen in `data\logs\start.log`. Diese
   Datei hilft bei der Fehlersuche.
 - **„… Node.js (npm) wurde nicht gefunden“:** Node.js fehlt, wird aber nach einem Update zum

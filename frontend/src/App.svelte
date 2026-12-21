@@ -15,6 +15,7 @@
   import MyTasks from './components/MyTasks.svelte';
   import PlanHeader from './components/PlanHeader.svelte';
   import Sidebar from './components/Sidebar.svelte';
+  import StartupDialog from './components/StartupDialog.svelte';
   import TaskList from './components/TaskList.svelte';
   import TaskPanel from './components/TaskPanel.svelte';
   import Toolbar from './components/Toolbar.svelte';
@@ -26,6 +27,7 @@
   import { flushOnLeave } from './lib/leave';
   import { L } from './lib/labels.de';
   import { Notice } from './lib/notice.svelte';
+  import { registerShowOverview } from './lib/overview';
   import { PendingDelete } from './lib/pendingDelete.svelte';
   import { moveBucket, pickStartPlan } from './lib/plans';
   import { shortcutFor } from './lib/shortcuts';
@@ -85,6 +87,7 @@
   let error = $state<string | null>(null);
   let showLabels = $state(false);
   let showBackups = $state(false);
+  let showStartup = $state(false);
   let confirmation = $state<Confirmation | null>(null);
   let today = $state(todayIso());
 
@@ -180,9 +183,15 @@
     const timer = setInterval(() => (today = todayIso()), 60_000);
     // Wartendes Löschen nicht verlieren, wenn Seite oder Programmfenster zugehen.
     const stopFlush = flushOnLeave(deletion, window);
+    // Klick auf die tägliche Erinnerung (Programmfenster): Übersicht zeigen.
+    const stopOverview = registerShowOverview(
+      () => attempt(() => openOverall('my_tasks')),
+      window as unknown as Record<string, unknown>,
+    );
     return () => {
       clearInterval(timer);
       stopFlush();
+      stopOverview();
     };
   });
 
@@ -451,6 +460,7 @@
     />
     <footer>
       <button class="footer-button" onclick={openBackups}>{L.backups}</button>
+      <button class="footer-button" onclick={() => (showStartup = true)}>{L.startup}</button>
       <AppearanceMenu {theme} onchange={changeTheme} />
       <span class="muted">{#if version}{L.version(version)}{/if}</span>
     </footer>
@@ -591,6 +601,10 @@
 
 {#if showBackups}
   <BackupDialog onrestored={restored} onclose={() => (showBackups = false)} />
+{/if}
+
+{#if showStartup}
+  <StartupDialog onclose={() => (showStartup = false)} />
 {/if}
 
 {#if confirmation}

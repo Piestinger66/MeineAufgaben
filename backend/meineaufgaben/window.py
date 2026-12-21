@@ -20,9 +20,12 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from ctypes import wintypes
 
 import uvicorn
 
+from meineaufgaben.autostart import Autostart
+from meineaufgaben.background import Background
 from meineaufgaben.config import HOST, ICON_PATH, load_settings
 from meineaufgaben.instance import (
     ALREADY_RUNNING_MESSAGE,
@@ -41,6 +44,7 @@ from meineaufgaben.placement import (
     save_placement,
 )
 from meineaufgaben.security import new_session_token, session_url
+from meineaufgaben.tray import Tray
 
 logger = logging.getLogger(__name__)
 
@@ -59,10 +63,15 @@ def free_port() -> int:
 
 def main() -> None:
     """Befehl meineaufgaben-fenster: mit Schutz gegen doppelten Start."""
+    from meineaufgaben.launcher import wants_background
+    from meineaufgaben.tray import signal_running_instance
+
     try:
         with single_instance(load_settings().data_dir):
-            run_window()
+            run_window(background=wants_background(sys.argv[1:]))
     except AlreadyRunning:
+        if signal_running_instance():
+            return
         pid = running_pid(load_settings().data_dir)
         if pid is None or not bring_process_to_front(pid):
             sys.exit(ALREADY_RUNNING_MESSAGE)
@@ -323,9 +332,95 @@ def flush_before_close(window, timeout: float = FLUSH_TIMEOUT) -> Callable[[], b
     return on_closing
 
 
-def run_window(on_shown: Callable[[], None] | None = None) -> None:
+# --- X am Fenster: ausblenden statt beenden (Infobereich, Plan 11) -----------------------
+
+
+def close_or_hide(window, controller, *, remember, flush) -> Callable[[], bool | None]:
+    """Einziger Haken für window.events.closing. pywebview bricht ab, sobald EIN Haken False
+    liefert – getrennte Haken würden beim Ausblenden trotzdem leeren und schließen.
+
+    Mit Symbol im Infobereich: ausblenden (in eigenem Thread – hide() wartet auf den
+    Fenster-Thread, in dem dieser Haken läuft). Sonst, beim Beenden oder Abmelden wie bisher:
+    Lage merken, wartendes Löschen abschicken, schließen. flush_before_close schließt danach
+    selbst; der zweite Durchlauf landet wieder hier und geht durch."""
+
+    def hide() -> None:
+        try:
+            window.hide()
+            controller.hidden()
+        except Exception:
+            logger.exception("Fenster konnte nicht ausgeblendet werden")
+
+    def on_closing() -> bool | None:
+        if controller.should_hide():
+            threading.Thread(target=hide, daemon=True).start()
+            return False
+        remember()
+        return flush()
+
+    return on_closing
+
+
+WM_QUERYENDSESSION = 0x0011
+SUBCLASS_ID = 0x4D41  # „MA“
+SUBCLASSPROC = ctypes.WINFUNCTYPE(
+    ctypes.c_ssize_t,
+    wintypes.HWND,
+    wintypes.UINT,
+    wintypes.WPARAM,
+    wintypes.LPARAM,
+    ctypes.c_size_t,
+    ctypes.c_size_t,
+)
+
+
+def watch_session_end(window, on_session_end: Callable[[], None]) -> Callable[[], None]:
+    """Haken für before_show: Beim Abmelden/Herunterfahren löst WinForms FormClosing aus –
+    vorher muss feststehen, dass nicht ausgeblendet wird (sonst hielte das Programm Windows
+    auf). Die Unterklasse sieht WM_QUERYENDSESSION vor WinForms. SetWindowSubclass muss im
+    Fenster-Thread laufen; before_show tut das."""
+    keep: list = []  # Referenz auf den Rückruf halten, sonst räumt Python ihn ab
+
+    def before_show() -> None:
+        if sys.platform != "win32":
+            return
+        try:
+            comctl32 = ctypes.WinDLL("comctl32")
+            comctl32.DefSubclassProc.argtypes = [
+                wintypes.HWND,
+                wintypes.UINT,
+                wintypes.WPARAM,
+                wintypes.LPARAM,
+            ]
+            comctl32.DefSubclassProc.restype = ctypes.c_ssize_t
+            comctl32.SetWindowSubclass.argtypes = [
+                wintypes.HWND,
+                SUBCLASSPROC,
+                ctypes.c_size_t,
+                ctypes.c_size_t,
+            ]
+            comctl32.SetWindowSubclass.restype = wintypes.BOOL
+
+            @SUBCLASSPROC
+            def proc(hwnd, msg, wparam, lparam, _id, _data):
+                if msg == WM_QUERYENDSESSION:
+                    on_session_end()
+                return comctl32.DefSubclassProc(hwnd, msg, wparam, lparam)
+
+            keep.append(proc)
+            if not comctl32.SetWindowSubclass(_native_hwnd(window), proc, SUBCLASS_ID, 0):
+                logger.warning("Abmelden kann nicht erkannt werden (SetWindowSubclass)")
+        except Exception:
+            logger.exception("Abmelden kann nicht erkannt werden")
+
+    return before_show
+
+
+def run_window(on_shown: Callable[[], None] | None = None, *, background: bool = False) -> None:
     """Server + Fenster; blockiert, bis das Fenster geschlossen wird. Die Sperre gegen
-    doppelten Start muss der Aufrufer halten (main bzw. launcher.main)."""
+    doppelten Start muss der Aufrufer halten (main bzw. launcher.main).
+
+    background: Start aus dem Autostart – Fenster verborgen, nur das Symbol im Infobereich."""
     try:
         import webview
     except ImportError:
@@ -339,10 +434,17 @@ def run_window(on_shown: Callable[[], None] | None = None) -> None:
     saved_placement = placement_path(settings.data_dir)
     placement = load_placement(saved_placement)
     window = webview.create_window(
-        "Meine Aufgaben", session_url(port, token), **window_options(placement)
+        "Meine Aufgaben",
+        session_url(port, token),
+        hidden=background,
+        **window_options(placement),
     )
     app = create_app(
-        settings, port=port, session_token=token, set_window_title=title_setter(window)
+        settings,
+        port=port,
+        session_token=token,
+        set_window_title=title_setter(window),
+        autostart=Autostart.for_this_installation(),
     )
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -354,13 +456,45 @@ def run_window(on_shown: Callable[[], None] | None = None) -> None:
         time.sleep(0.05)
 
     set_app_user_model_id(_windows_shell32())
+
+    def front() -> None:
+        user32 = _windows_user32()
+        if user32 is not None:
+            bring_to_front(user32, _own_window(user32))
+
+    controller = Background(app.state.sessionmaker, window, front=front)
+    tray = Tray(
+        ICON_PATH,
+        on_open=controller.open,
+        on_quit=controller.quit,
+        on_session_end=controller.session_ending,
+    )
+    if tray.start():
+        controller.attach_tray(tray)
+    elif background:
+        # Ohne Symbol wäre ein verborgenes Fenster unerreichbar – dann doch zeigen.
+        threading.Thread(target=window.show, daemon=True).start()
+    reminders = threading.Thread(target=controller.run_reminders, name="Erinnerung", daemon=True)
+    reminders.start()
+
     if placement is not None:
         window.events.before_show += restore_placement(window, placement)
-    # vor flush_before_close: merken, solange das Fenster noch steht
-    window.events.closing += remember_placement(window, saved_placement)
-    window.events.closing += flush_before_close(window)
-    # blockiert, bis das Fenster geschlossen wird; front_when_shown läuft daneben im Thread
-    webview.start(front_when_shown, (window, on_shown), icon=str(ICON_PATH))
+    window.events.before_show += watch_session_end(window, controller.session_ending)
+    window.events.closing += close_or_hide(
+        window,
+        controller,
+        remember=remember_placement(window, saved_placement),
+        flush=flush_before_close(window),
+    )
+    # blockiert, bis das Fenster geschlossen wird; front_when_shown läuft daneben im Thread.
+    # Im Hintergrund nicht: pywebview zeigt das verborgene Fenster kurz (Deckkraft 0) –
+    # nach vorne geholt, nähme es nach der Anmeldung anderen Programmen den Fokus.
+    if background:
+        webview.start(icon=str(ICON_PATH))
+    else:
+        webview.start(front_when_shown, (window, on_shown), icon=str(ICON_PATH))
+    controller.stop()
+    tray.stop()
     server.should_exit = True
     thread.join(timeout=5)
 

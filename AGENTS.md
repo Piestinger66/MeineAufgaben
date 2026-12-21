@@ -15,7 +15,9 @@ folgt dem Schwesterprojekt Ahnengrün (Stammbaum).
 ```
 backend/      Python-Paket meineaufgaben (uv-Projekt)
   meineaufgaben/  main.py (App-Fabrik), security.py, config.py, db/ (Modelle, Migration),
-                  window.py (Programmfenster), launcher.py (Start per Doppelklick)
+                  window.py (Programmfenster), launcher.py (Start per Doppelklick),
+                  tray.py (Symbol im Infobereich, Benachrichtigung), background.py
+                  (Ausblenden, tägliche Erinnerung), autostart.py (Registry-Eintrag)
   migrations/ Alembic-Migrationen
   tests/      pytest
 frontend/     Svelte-App (Vite); src/lib/ Logik mit *.test.ts
@@ -59,7 +61,10 @@ Typische Stolpersteine:
 - **`python` nicht direkt aufrufen**, unter Windows startet sonst oft der Store-Platzhalter.
   Immer `uv run python …`.
 - „MeineAufgaben ist bereits geöffnet“: Je Datenordner läuft nur ein Programm (Sperre
-  `meineaufgaben.lock`).
+  `meineaufgaben.lock`). Läuft es ausgeblendet im Infobereich, holt ein zweiter Start nur das
+  Fenster nach vorne. Wirklich beendet wird es über **Beenden** im Symbolmenü.
+- Autostart und Benachrichtigungen nicht mit dem echten Programm ausprobieren, solange
+  `data/` daran hängt: Der Autostart-Eintrag gilt für das Windows-Konto.
 - Oberfläche wirkt veraltet: `npm run build` vergessen (die Verknüpfung baut bei Bedarf selbst).
 
 ## Tests und Prüfungen
