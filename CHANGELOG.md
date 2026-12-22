@@ -6,6 +6,8 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [1.8.0] – 2026-12-22
+
 ### Neu
 
 - **Kalenderdatei (ICS):** **Exportieren …** im Kalender speichert offene Aufgaben mit Fälligkeit aus
@@ -186,7 +188,8 @@ Microsoft Planner. Es läuft komplett auf dem eigenen PC: keine Cloud, kein Benu
 
 Einzelheiten: [docs/sicherheit.md](docs/sicherheit.md).
 
-[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.8.0
 [1.7.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.7.0
 [1.6.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.6.0
 [1.5.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.5.0

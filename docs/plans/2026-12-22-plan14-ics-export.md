@@ -1067,6 +1067,6 @@ export function saveFile(file: Blob, name: string): void {
 - [x] **Schritt 5: Security-Scan** der Änderungen seit `4e51641`, nach Bestätigung durch den Nutzer.
   Der Änderungs-Scan liest nur Committetes, also vorher Commit mit Freigabe. Befunde beheben.
 
-- [ ] **Schritt 6: Release 1.8.0** – Version an allen drei Stellen, `uv lock`; in `package-lock.json` nur die
+- [x] **Schritt 6: Release 1.8.0** – Version an allen drei Stellen, `uv lock`; in `package-lock.json` nur die
   zwei Versionszeilen ändern (`npm install --package-lock-only` entfernte zuletzt `libc`-Angaben).
   Commit, Tag und Push nur nach Freigabe.
