@@ -277,13 +277,38 @@ importiere die Datei in den Einstellungen in diesen Kalender.
   dort löschen, neu anlegen und frisch importieren.
 - **Die Datei ist nicht verschlüsselt.** Lösche sie nach dem Import aus dem Ordner „Downloads“.
 
+## Drucken und PDF
+
+**Drucken …** (oder **Strg+P**) gibt es im Board, in der Liste und in der Übersicht. Gedruckt wird, was
+die Ansicht gerade zeigt:
+
+- **Board:** nach Buckets untereinander, leere entfallen
+- **Liste:** als Tabelle in der eingestellten Sortierung
+- **Übersicht:** nach Fälligkeit, auch die Gruppe **Ohne Datum**, wenn sie eingeklappt ist
+
+Im Dialog wählst du, ob **Notizen und Checklisten** und **Erledigte Aufgaben** mit aufs Papier kommen. Das
+Programm merkt sich die Wahl beim Drucken. In der Übersicht gibt es nur offene Aufgaben; was du dort
+gerade abgehakt hast, wird nicht gedruckt.
+
+Danach öffnet sich die Druckvorschau. Für ein PDF klappst du dort die Liste **Drucker** auf und wählst
+**Als PDF speichern** oder **Microsoft Print to PDF**.
+
+- **Suche und Filter gelten auch im Druck.** Oben auf dem Blatt steht dann etwa „Gefiltert: 5 von 12
+  Aufgaben“.
+- **Überfälliges** ist fett. Gedruckt wird immer hell, auch bei dunkler Darstellung.
+- **„Es wird auf die Druckerverbindung gewartet“:** Windows erreicht deinen Standarddrucker nicht, etwa
+  weil er aus ist. **Abbrechen** führt trotzdem zur Vorschau. Lädt sie endlos, wähle in der Liste
+  **Drucker** einen anderen Eintrag.
+- **Ein PDF ist nicht verschlüsselt.** Bedenke das, wenn du es weitergibst oder liegen lässt.
+
 ## Tastenkürzel
 
 - **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle, Übersicht: in der
   Eingabezeile, Kalender: am heutigen Tag)
 - **/** – in die Suche springen (auch in Übersicht und Kalender)
+- **Strg+P** – drucken (nicht im Kalender), auch während du tippst
 
-Beides wirkt nicht, während du in ein Feld tippst.
+**N** und **/** wirken nicht, während du in ein Feld tippst.
 
 ## Hell und dunkel
 

@@ -6,6 +6,12 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Drucken und PDF:** **Drucken …** (oder Strg+P) in Board, Liste und Übersicht bringt die Aufgaben
+  übersichtlich aufs Papier oder in ein PDF, auf Wunsch mit Notizen, Checklisten und erledigten Aufgaben.
+  Suche und Filter gelten auch im Druck.
+
 ## [1.8.0] – 2026-12-22
 
 ### Neu

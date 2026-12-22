@@ -17,6 +17,7 @@ from meineaufgaben.schemas import (
     CalendarView,
     CurrentView,
     PlanView,
+    PrintOptions,
     ReminderSetting,
     Theme,
     ThemeSetting,
@@ -33,6 +34,7 @@ REMINDER = "reminder"
 REMINDER_LAST = "reminder_last_date"
 HIDE_HINT_SHOWN = "hide_hint_shown"
 QUICK_ADD_PLAN = "quick_add_plan_id"
+PRINT_OPTIONS = "print_options"
 KNOWN_KEYS = frozenset(
     {
         CURRENT_PLAN,
@@ -43,6 +45,7 @@ KNOWN_KEYS = frozenset(
         REMINDER_LAST,
         HIDE_HINT_SHOWN,
         QUICK_ADD_PLAN,
+        PRINT_OPTIONS,
     }
 )
 PLAN_VIEW_PREFIX = "plan_view:"
@@ -157,6 +160,22 @@ def calendar_view(session: Session) -> CalendarView:
 def set_calendar_view(session: Session, view: CalendarView) -> CalendarView:
     _write(session, CALENDAR_VIEW, view.model_dump(mode="json"))
     return view
+
+
+def print_options(session: Session) -> PrintOptions:
+    """Gemerkte Häkchen beim Drucken; Standard, wenn nichts (Gültiges) gespeichert ist."""
+    stored = _read(session, PRINT_OPTIONS)
+    if stored is None:
+        return PrintOptions()
+    try:
+        return PrintOptions.model_validate(stored)
+    except ValidationError:
+        return PrintOptions()
+
+
+def set_print_options(session: Session, value: PrintOptions) -> PrintOptions:
+    _write(session, PRINT_OPTIONS, value.model_dump(mode="json"))
+    return value
 
 
 def reminder(session: Session) -> ReminderSetting:

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Rechts im Kopf des Plans: Board/Liste, Suche, Filter.
+  // Rechts im Kopf des Plans: Board/Liste, Suche, Filter, Drucken.
   import { L } from '../lib/labels.de';
   import type { Label, TaskFilter, ViewKind } from '../lib/types';
   import FilterMenu from './FilterMenu.svelte';
@@ -12,8 +12,9 @@
     onview: (view: ViewKind) => void;
     onquery: (query: string) => void;
     onfilter: (filter: TaskFilter) => void;
+    onprint: () => void;
   }
-  let { view, query, filter, labels, onview, onquery, onfilter }: Props = $props();
+  let { view, query, filter, labels, onview, onquery, onfilter, onprint }: Props = $props();
 
   let searchField = $state<HTMLInputElement>();
 
@@ -50,6 +51,7 @@
     onkeydown={onsearchkey}
   />
   <FilterMenu {filter} {labels} onchange={onfilter} />
+  <button title={L.printHint} onclick={onprint}>{L.print}</button>
 </div>
 
 <style>

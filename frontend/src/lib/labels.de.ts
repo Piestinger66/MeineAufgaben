@@ -69,6 +69,22 @@ export const L = {
   calendarExportSave: 'Speichern …',
   planWithCount: (plan: string, count: number) => `${plan} (${count})`,
 
+  // Drucken (Plan 15)
+  print: 'Drucken …',
+  printHint: 'Drucken oder als PDF speichern (Strg+P)',
+  printTitle: 'Drucken oder als PDF speichern',
+  printDetails: 'Notizen und Checklisten',
+  printCompleted: 'Erledigte Aufgaben',
+  printCount: (count: number) =>
+    count === 0
+      ? 'Keine Aufgabe zum Drucken.'
+      : count === 1
+        ? 'Gedruckt wird 1 Aufgabe.'
+        : `Gedruckt werden ${count} Aufgaben.`,
+  printDate: (date: string) => `Stand ${date}`,
+  printFiltered: (shown: number, total: number) => `Gefiltert: ${shown} von ${total} Aufgaben`,
+  plan: 'Plan',
+
   planMenu: 'Planmenü',
   planName: 'Name des Plans',
   rename: 'Umbenennen',

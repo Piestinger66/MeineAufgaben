@@ -13,6 +13,7 @@
   import InfoBar from './components/InfoBar.svelte';
   import LabelDialog from './components/LabelDialog.svelte';
   import MyTasks from './components/MyTasks.svelte';
+  import PrintDialog from './components/PrintDialog.svelte';
   import PlanHeader from './components/PlanHeader.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import StartupDialog from './components/StartupDialog.svelte';
@@ -30,6 +31,7 @@
   import { registerShowOverview } from './lib/overview';
   import { PendingDelete } from './lib/pendingDelete.svelte';
   import { moveBucket, pickStartPlan } from './lib/plans';
+  import type { PrintSource } from './lib/print';
   import { shortcutFor } from './lib/shortcuts';
   import {
     applyBucketOrder,
@@ -91,6 +93,8 @@
   let showLabels = $state(false);
   let showBackups = $state(false);
   let showStartup = $state(false);
+  // Druckdialog offen: liefert, was die Ansicht gerade zeigt
+  let printSource = $state<(() => PrintSource) | null>(null);
   let confirmation = $state<Confirmation | null>(null);
   let today = $state(todayIso());
 
@@ -436,9 +440,35 @@
     });
   }
 
+  /** false, wenn es hier nichts zu drucken gibt (Kalender, kein Plan). */
+  function print(): boolean {
+    if (mode === 'my_tasks' && overall && 'print' in overall) {
+      overall.print();
+      return true;
+    }
+    if (mode !== 'plan' || !plan) return false;
+    const shown = plan;
+    printSource = () => ({
+      kind: planView.view,
+      title: shown.name,
+      today,
+      tasks: planView.view === 'list' ? listTasks : shownTasks,
+      all: visibleTasks,
+      filtering,
+      buckets: shown.buckets,
+      planNames: new Map(),
+      labelNames: new Map(shown.labels.map((label) => [label.id, label.name])),
+    });
+    return true;
+  }
+
   function onshortcut(e: KeyboardEvent) {
     const shortcut = shortcutFor(e, document.querySelector('dialog[open]') !== null);
     if (!shortcut) return;
+    if (shortcut === 'print') {
+      if (print()) e.preventDefault();
+      return;
+    }
     if (mode !== 'plan') {
       e.preventDefault();
       if (shortcut === 'search') overall?.focusSearch();
@@ -507,6 +537,7 @@
     {#if mode === 'my_tasks'}
       <MyTasks
         bind:this={overall}
+        onprint={(source) => (printSource = source)}
         {plans}
         {today}
         {deletion}
@@ -545,6 +576,7 @@
           onview={(view) => changeView({ ...planView, view })}
           onquery={changeQuery}
           onfilter={changeFilter}
+          onprint={print}
         />
       </div>
       {#if filtering}
@@ -641,6 +673,13 @@
 
 {#if showStartup}
   <StartupDialog onclose={() => (showStartup = false)} />
+{/if}
+
+{#if printSource}
+  <!-- {#key}: öffnet auch dann neu, wenn das Fenster das Ende des letzten Drucks nie meldet -->
+  {#key printSource}
+    <PrintDialog source={printSource} onclose={() => (printSource = null)} />
+  {/key}
 {/if}
 
 {#if confirmation}

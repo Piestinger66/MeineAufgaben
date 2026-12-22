@@ -4,6 +4,7 @@ import type {
   AutostartState,
   CalendarView,
   PlanView,
+  PrintOptions,
   ReminderSetting,
   Theme,
   ViewMode,
@@ -31,6 +32,10 @@ export const getQuickAddPlan = (): Promise<{ plan_id: number | null }> =>
 export const getReminder = (): Promise<ReminderSetting> => request('GET', '/settings/reminder');
 export const setReminder = (value: ReminderSetting): Promise<ReminderSetting> =>
   request('PUT', '/settings/reminder', value);
+export const getPrintOptions = (): Promise<PrintOptions> =>
+  request('GET', '/settings/print-options');
+export const setPrintOptions = (value: PrintOptions): Promise<PrintOptions> =>
+  request('PUT', '/settings/print-options', value);
 export const getAutostart = (): Promise<AutostartState> => request('GET', '/settings/autostart');
 export const setAutostart = (enabled: boolean): Promise<AutostartState> =>
   request('PUT', '/settings/autostart', { enabled });

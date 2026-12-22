@@ -173,6 +173,13 @@ export interface ReminderSetting {
   time: string;
 }
 
+/** Häkchen im Druckdialog (backend: schemas.PrintOptions). */
+export interface PrintOptions {
+  /** Notizen und Checklisten */
+  details: boolean;
+  completed: boolean;
+}
+
 /** „Mit Windows starten“. available: false im Browserbetrieb – dann kein Schalter. */
 export interface AutostartState {
   available: boolean;

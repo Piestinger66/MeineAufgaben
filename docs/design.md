@@ -756,3 +756,75 @@ Nach `~/.claude/memory/domain/sicheres-programmieren.md`:
 - vitest: Zählen und Auswahl, Abruf und Speichern. Browserabnahme im Testordner.
 - Nur im Programmfenster prüfbar: Speichern-Dialog. Nur durch den Nutzer: Import in Proton, erneuter
   Import nach einer Änderung, lange Notizen.
+
+## Erweiterung: Drucken und PDF (Plan 15)
+
+Stand: 2026-12-22 · abgestimmt im Brainstorming
+
+**Zweck:** Einen Plan, die Liste oder die Übersicht auf Papier mitnehmen oder als PDF ablegen.
+
+### Oberfläche und Verhalten
+
+- **Einstieg:** Knopf **Drucken …** oben in Board, Liste und Übersicht, dazu Strg+P. Im Kalender
+  gibt es keinen Druck.
+- **Dialog:** Häkchen **Notizen und Checklisten** und **Erledigte Aufgaben**, beide anfangs aus und
+  beim Drucken gemerkt. Darunter die Anzahl der Aufgaben; bei 0 ist **Drucken …** gesperrt.
+- **Danach** öffnet sich der Druckdialog mit „Als PDF speichern“.
+
+| Ansicht | Gliederung auf dem Papier |
+|---|---|
+| Board | nach Buckets untereinander, leere entfallen |
+| Liste | eine Tabelle in der eingestellten Sortierung, mit Spalte Bucket |
+| Übersicht | nach Fälligkeit mit Planname; „Ohne Datum“ auch, wenn eingeklappt; nur Offenes, daher ohne Häkchen „Erledigte Aufgaben“ |
+
+- **Suche und Filter gelten auch im Druck.** Unter dem Titel steht dann „Gefiltert: 5 von 12
+  Aufgaben“, damit der Ausdruck nicht für vollständig gehalten wird.
+- **Je Aufgabe:** Kästchen, Titel, Priorität, Fälligkeit, Bezeichnungen als Text. Überfälliges ist
+  fett und damit auch in Schwarz-Weiß erkennbar.
+- **Immer hell**, auch im Dunkelmodus. Aufgabenzeilen werden nicht über zwei Seiten zerrissen, lange
+  Notizen dürfen umbrechen.
+- **Nicht im Umfang:** Kalender drucken, Spalten nebeneinander, Links, eigene Kopf- und Fußzeilen.
+
+### Architektur
+
+- **Eigene Druckansicht:** `PrintSheet.svelte` ist nur beim Drucken sichtbar, die übrige Oberfläche
+  dann ausgeblendet. Danach `window.print()`.
+- **`lib/print.ts`:** reine Logik, Aufgaben → Abschnitte und Anzahl.
+- **Einstellung** `print_options` (`details`, `completed`) über `GET/PUT /api/settings/print-options`.
+  Keine Migration.
+- **Verworfen:** Bildschirmansicht per CSS umbauen (Eingeklapptes und Notizen fehlen dort); PDF vom
+  Server (neues Paket); Karten in Spalten (ab etwa fünf Buckets zu eng).
+
+### Fehlerbehandlung
+
+- Lässt sich die Einstellung nicht laden, gelten die Standardwerte. Scheitert das Merken, erscheint
+  die Meldung im Dialog, und es wird nicht gedruckt.
+- Eine Aufgabe in der Rückgängig-Frist einer Löschung wird nicht gedruckt.
+- Ob gedruckt oder abgebrochen wurde, erfährt die Oberfläche nicht. Sie meldet daher keinen Erfolg.
+
+### Sicherheit
+
+Nach `~/.claude/memory/domain/sicheres-programmieren.md`:
+
+- **Anzeige:** Titel, Notizen und Namen nur als Text, kein `{@html}`. Die CSP bleibt unverändert.
+- **Eingabeweg:** nur die Einstellung mit zwei Wahrheitswerten, hinter Sitzung, Pflicht-Header und
+  Origin-Prüfung.
+- **Datenschutz:** Ein PDF ist unverschlüsselt; Hinweis in der Anleitung.
+- Security-Scan der Änderungen vor dem Release (Start nach Bestätigung).
+
+### Tests
+
+- vitest: Auswahl, Gliederung, Anzahl, Tastenkürzel. pytest: Einstellung (Standard, speichern, 422,
+  Schutz). Browserabnahme mit PDF im Testordner, hell und dunkel.
+- Zuerst prüfen: ob `window.print()` im Programmfenster (pywebview) den Druckdialog öffnet.
+
+### Umsetzung: Ergänzungen zum Entwurf
+
+- **Druckprobe 2026-12-22:** Die Vorschau erscheint im Programmfenster. Ist der Standarddrucker nicht
+  erreichbar, zeigt Windows vorher „Es wird auf die Druckerverbindung gewartet“; **Abbrechen** führt zur
+  Vorschau (steht in der Anleitung).
+- **Handtest 2026-12-22 im Programmfenster:** PDF speichern, abbrechen, erneut drucken und Strg+P in der
+  Übersicht in Ordnung. Mit nicht erreichbarem Drucker lud die Vorschau endlos, mit PDF erschien sie.
+- **„5 von 12“** zählt Erledigtes nur mit, wenn das Häkchen gesetzt ist.
+- **Übersicht:** Dort gerade Abgehaktes wird nicht gedruckt.
+- **Fokus** im Dialog liegt auf **Drucken …**, Strg+P und Enter genügen.

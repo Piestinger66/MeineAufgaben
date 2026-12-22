@@ -34,6 +34,14 @@ describe('API für Einstellungen', () => {
       '/api/settings/reminder',
       { enabled: false, time: '06:45' },
     ],
+    ['getPrintOptions', () => api.getPrintOptions(), 'GET', '/api/settings/print-options', undefined],
+    [
+      'setPrintOptions',
+      () => api.setPrintOptions({ details: true, completed: false }),
+      'PUT',
+      '/api/settings/print-options',
+      { details: true, completed: false },
+    ],
     ['getAutostart', () => api.getAutostart(), 'GET', '/api/settings/autostart', undefined],
     ['setAutostart', () => api.setAutostart(true), 'PUT', '/api/settings/autostart', { enabled: true }],
     [

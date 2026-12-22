@@ -5,16 +5,22 @@
   import MyTaskRow from './MyTaskRow.svelte';
   import OpenTaskPanel from './OpenTaskPanel.svelte';
   import QuickAdd from './QuickAdd.svelte';
+  import { getPlan } from '../lib/api/plans';
   import { L } from '../lib/labels.de';
   import { groupByDue } from '../lib/myTasks';
   import { OpenTasks, type OpenTasksDeps } from '../lib/openTasks.svelte';
+  import type { PrintSource } from '../lib/print';
   import type { PlanSummary } from '../lib/types';
 
   interface Props extends OpenTasksDeps {
     plans: PlanSummary[];
     today: string;
+    /** öffnet den Druckdialog der App */
+    onprint: (source: () => PrintSource) => void;
   }
-  let { plans, today, deletion, attempt, notify, refreshPlans, announceTransfer }: Props = $props();
+  let {
+    plans, today, onprint, deletion, attempt, notify, refreshPlans, announceTransfer,
+  }: Props = $props();
 
   const store = new OpenTasks(
     untrack(() => ({ deletion, attempt, notify, refreshPlans, announceTransfer })),
@@ -37,6 +43,29 @@
   /** Taste N */
   export function quickAdd() {
     quickAddRow?.focus();
+  }
+
+  /** Knopf und Strg+P. Die Namen der Bezeichnungen kennt nur der jeweilige Plan. */
+  export function print() {
+    return attempt(async () => {
+      const labelled = store.visible.filter((task) => task.label_ids.length > 0);
+      const planIds = [...new Set(labelled.map((task) => task.plan_id))];
+      const details = await Promise.all(planIds.map((id) => getPlan(id)));
+      const labelNames = new Map(
+        details.flatMap((plan) => plan.labels.map((label) => [label.id, label.name] as const)),
+      );
+      onprint(() => ({
+        kind: 'overview',
+        title: L.myTasks,
+        today,
+        tasks: store.visible,
+        all: store.tasks.filter((task) => task.id !== deletion.hiddenId),
+        filtering: store.query.trim() !== '',
+        buckets: [],
+        planNames: new Map(plans.map((plan) => [plan.id, plan.name])),
+        labelNames,
+      }));
+    });
   }
 
   onMount(() => {
@@ -70,6 +99,7 @@
     aria-label={L.searchHint}
     onkeydown={onsearchkey}
   />
+  <button title={L.printHint} onclick={print} disabled={!store.loaded}>{L.print}</button>
 </div>
 
 <QuickAdd

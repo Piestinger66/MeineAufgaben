@@ -95,6 +95,8 @@ cd frontend; npm test; npm run check
   `frontend/src/lib/labels.de.ts`.
 - **Farben nur über CSS-Variablen** in `frontend/src/app.css`, jeweils mit `light-dark()` für
   hell und dunkel.
+- **Druckansicht (`PrintSheet.svelte`) direkt unter `#app`:** Beim Drucken blendet `app.css` alles
+  daneben aus. Weiter innen eingebunden, bliebe das Blatt leer.
 - **Einstellungen nie in `localStorage`.** Das Fenster läuft auf einem zufälligen Port, und
   `localStorage` ist nach jedem Start leer. Einstellungen gehören in die Tabelle `app_setting`.
 - **Sicherheit:** Ändernde Anfragen brauchen den Header `X-MeineAufgaben: 1` und einen

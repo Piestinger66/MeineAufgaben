@@ -14,6 +14,7 @@ from meineaufgaben.schemas import (
     CurrentPlan,
     CurrentView,
     PlanView,
+    PrintOptions,
     QuickAddPlan,
     ReminderSetting,
     ThemeSetting,
@@ -94,6 +95,16 @@ def read_quick_add_plan(session: SessionDep) -> QuickAddPlan:
     """Vorauswahl der Schnellerfassung. Gemerkt wird sie beim Anlegen, daher kein PUT."""
     plan = settings_service.quick_add_plan(session)
     return QuickAddPlan(plan_id=None if plan is None else plan.id)
+
+
+@router.get("/print-options")
+def read_print_options(session: SessionDep) -> PrintOptions:
+    return settings_service.print_options(session)
+
+
+@router.put("/print-options")
+def set_print_options(data: PrintOptions, session: SessionDep) -> PrintOptions:
+    return settings_service.set_print_options(session, data)
 
 
 @router.get("/reminder")

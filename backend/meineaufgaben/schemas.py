@@ -187,6 +187,13 @@ class ReminderSetting(Input):
     time: ReminderTime = "08:00"
 
 
+class PrintOptions(Input):
+    """Häkchen im Druckdialog (Plan 15)."""
+
+    details: bool = False  # Notizen und Checklisten
+    completed: bool = False  # erledigte Aufgaben
+
+
 class AutostartSetting(Input):
     enabled: bool
 

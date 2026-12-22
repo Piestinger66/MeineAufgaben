@@ -107,3 +107,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.35); }
   white-space: nowrap;
   border: 0;
 }
+
+/* Drucken (Plan 15): Solange eine Druckansicht da ist, kommt nur sie aufs Papier, immer hell. Ohne
+   sie (z. B. Kalender) druckt der Browser wie gewohnt den Bildschirm. */
+.print-sheet { display: none; }
+@media print {
+  :root:has(.print-sheet) { color-scheme: light !important; background: none; }
+  :root:has(.print-sheet) :is(body, #app) { height: auto; }
+  :root:has(.print-sheet) { height: auto; }
+  #app:has(> .print-sheet) > :not(.print-sheet) { display: none !important; }
+  .print-sheet { display: block; }
+}
