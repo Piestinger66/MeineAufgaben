@@ -1,6 +1,6 @@
 # Meine Aufgaben – Anleitung
 
-Diese Anleitung beschreibt Version 1.8.
+Diese Anleitung beschreibt Version 1.9.
 
 ## Starten
 

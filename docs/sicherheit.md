@@ -95,7 +95,7 @@ Abhängigkeiten. Der nächste Scan beginnt bei `cdfc071`.
 
 ## Abhängigkeiten
 
-Stand 2026-12-20:
+Stand 2026-12-22:
 - `npm audit` im Frontend: 0 Lücken
 - `pip-audit` über die Sperrdatei des Backends: 0 Lücken
 - Dependabot-Warnmeldungen: 0 offen

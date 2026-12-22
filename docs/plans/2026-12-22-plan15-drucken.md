@@ -1037,5 +1037,5 @@ function groups(source: PrintSource, tasks: Task[]): { title: string | null; tas
 - [x] **Schritt 5: Security-Scan** der Änderungen seit `ab6c566`, nach Bestätigung durch den Nutzer und
   in Tranchen mit Halt nach jeder. Der Scan liest nur Committetes, also vorher Commit mit Freigabe.
 
-- [ ] **Schritt 6: Release 1.9.0** – Version an allen drei Stellen, `uv lock`; in `package-lock.json` nur
+- [x] **Schritt 6: Release 1.9.0** – Version an allen drei Stellen, `uv lock`; in `package-lock.json` nur
   die zwei Versionszeilen ändern. Commit, Tag und Push nur nach Freigabe.
