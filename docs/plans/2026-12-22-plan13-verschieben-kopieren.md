@@ -1185,7 +1185,7 @@ export class Notice {
   oder kopieren“), `CHANGELOG.md` unter `[Unreleased]`, `ROADMAP.md` (Plan 13 nach „Nach 1.0“ mit ✓),
   `design.md` (Abweichungen nachtragen), `docs/sicherheit.md` nur, falls dort Endpunkte aufgezählt sind.
 
-- [ ] **Schritt 5: Security-Scan** der Änderungen seit `7d3c6ea`, nach Bestätigung durch den Nutzer.
+- [x] **Schritt 5: Security-Scan** der Änderungen seit `7d3c6ea`, nach Bestätigung durch den Nutzer.
   Der Änderungs-Scan liest nur Committetes, also vorher Commit mit Freigabe. Befunde beheben.
 
 - [ ] **Schritt 6: Release 1.7.0** – Version an allen drei Stellen, `uv lock`,
