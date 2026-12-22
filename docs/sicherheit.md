@@ -80,13 +80,14 @@ Seit Version 1.0 prüft Claude Security nur noch die Änderungen, aufgeteilt nac
 | 2026-12-19 | `f5ccf2f` bis `e645c5e` (kurz vor Version 1.3.0) | *low*, `domain` und `services` (Link-Logik) zusätzlich *medium* | 1 Befund (niedrig), behoben |
 | 2026-12-20 | `e645c5e` bis `c5ed50d` (Version 1.4.0), Server und Oberfläche | *medium* | 0 Befunde |
 | 2026-12-21 | `c5ed50d` bis `8d5fe4f` (Plan 11: Infobereich, Autostart, Erinnerung), in vier Teilen: Autostart und Einstellungen, Infobereich und Hintergrund, Fenster und Start, Oberfläche | *medium* | 0 Befunde |
+| 2026-12-22 | `8d5fe4f` bis `7d3c6ea` (Schnellerfassung, Uhrzeitfeld; vor Version 1.6.0), alle Dateien | *medium* | 0 Befunde |
 
 Der Befund vom 2026-12-19: Die Prüfung der OneNote-Server ließ getarnte Namen durch, zum
 Beispiel `sharepoınt.com` mit „ı“ statt „i“. Seit `3c22ed3` gelten nur noch ASCII-Zeichen. Tests,
 die vorher fehlschlugen, sichern das ab; die Korrektur selbst wurde nicht erneut gescannt.
 
-Nicht untersucht wurden Tests, Dokumentation und Abhängigkeiten. Der nächste Scan beginnt bei
-`8d5fe4f`.
+Bis einschließlich 2026-12-21 wurden Tests, Dokumentation und Abhängigkeiten nicht untersucht. Der
+nächste Scan beginnt bei `7d3c6ea`.
 
 ## Abhängigkeiten
 
