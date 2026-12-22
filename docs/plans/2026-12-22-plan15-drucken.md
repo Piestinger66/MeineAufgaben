@@ -1034,7 +1034,7 @@ function groups(source: PrintSource, tasks: Task[]): { title: string | null; tas
   (Plan 15 nach „Nach 1.0“ mit ✓, Abschnitt „Geplant“ entfällt), `AGENTS.md` (Druckansicht muss direkt
   unter `#app` stehen).
 
-- [ ] **Schritt 5: Security-Scan** der Änderungen seit `ab6c566`, nach Bestätigung durch den Nutzer und
+- [x] **Schritt 5: Security-Scan** der Änderungen seit `ab6c566`, nach Bestätigung durch den Nutzer und
   in Tranchen mit Halt nach jeder. Der Scan liest nur Committetes, also vorher Commit mit Freigabe.
 
 - [ ] **Schritt 6: Release 1.9.0** – Version an allen drei Stellen, `uv lock`; in `package-lock.json` nur
