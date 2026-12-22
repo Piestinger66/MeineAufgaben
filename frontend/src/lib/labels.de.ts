@@ -58,6 +58,17 @@ export const L = {
   startsOnly: 'nur Beginn, keine Fälligkeit',
   noMatchesInPeriod: 'In diesem Zeitraum passt keine offene Aufgabe zur Suche.',
 
+  // Kalenderdatei (Plan 14)
+  calendarExport: 'Exportieren …',
+  calendarExportTitle: 'Als Kalenderdatei speichern',
+  calendarExportInfo: 'Gespeichert werden offene Aufgaben mit Fälligkeit aus diesen Plänen:',
+  calendarExportHint:
+    'Die Datei ist eine Momentaufnahme: Was du hier später erledigst oder löschst, bleibt im ' +
+    'anderen Kalender stehen. Importiere sie am besten in einen eigenen Kalender „Aufgaben“, ' +
+    'den du zum Aufräumen löschen und neu befüllen kannst.',
+  calendarExportSave: 'Speichern …',
+  planWithCount: (plan: string, count: number) => `${plan} (${count})`,
+
   planMenu: 'Planmenü',
   planName: 'Name des Plans',
   rename: 'Umbenennen',

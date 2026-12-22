@@ -3,12 +3,15 @@
   // Daten und Änderungen liegen in OpenTasks (gemeinsam mit der Übersicht).
   import { onMount, untrack } from 'svelte';
   import CalendarDay from './CalendarDay.svelte';
+  import ExportDialog from './ExportDialog.svelte';
   import Menu from './Menu.svelte';
   import OpenTaskPanel from './OpenTaskPanel.svelte';
   import * as settingsApi from '../lib/api/settings';
   import {
     CHIP_PX, chipLimit, MIN_WEEK_PX, monthWeeks, periodTitle, shiftPeriod, tasksByDay, weekDays,
   } from '../lib/calendar';
+  import { getCalendarFile } from '../lib/api/calendarExport';
+  import { exportCounts, exportFileName, saveFile } from '../lib/calendarExport';
   import { colorCss } from '../lib/colors';
   import { L } from '../lib/labels.de';
   import { OpenTasks, type OpenTasksDeps } from '../lib/openTasks.svelte';
@@ -28,6 +31,7 @@
   let anchor = $state(untrack(() => today)); // irgendein Tag im gezeigten Zeitraum
   let pinnedId = $state<number | null>(null); // zuletzt verschoben oder neu angelegt
   let addingDay = $state<string | null>(null); // Tag mit offenem Aufklappfeld
+  let exporting = $state(false); // Dialog „Als Kalenderdatei speichern“ offen
   let gridHeight = $state(0);
   let searchField = $state<HTMLInputElement>();
 
@@ -97,6 +101,19 @@
     return created;
   }
 
+  /** Wirft Fehler – der Dialog zeigt sie an. */
+  async function exportPlans(planIds: number[], excluded: number[]) {
+    try {
+      await deletion.flush(); // eine gerade gelöschte Aufgabe gehört nicht in die Datei
+      saveFile(await getCalendarFile(planIds), exportFileName(today));
+    } catch (e) {
+      // Pläne oder Aufgaben können sich geändert haben: Auswahl auf den neuen Stand bringen.
+      await Promise.all([refreshPlans(), store.reload()]).catch(() => {});
+      throw e;
+    }
+    changeView({ export_excluded_plan_ids: excluded });
+  }
+
   function onsearchkey(e: KeyboardEvent) {
     if (e.key === 'Escape' && store.query) {
       e.preventDefault(); // TaskPanel ignoriert behandelte Esc – leert nur die Suche
@@ -145,6 +162,7 @@
         </div>
       {/snippet}
     </Menu>
+    <button onclick={() => (exporting = true)} disabled={!view}>{L.calendarExport}</button>
     <input
       bind:this={searchField}
       bind:value={store.query}
@@ -205,6 +223,16 @@
   </div>
   <OpenTaskPanel {store} {plans} />
 </div>
+
+{#if exporting && view}
+  <ExportDialog
+    plans={activePlans}
+    counts={exportCounts(store.tasks, deletion.hiddenId)}
+    excluded={view.export_excluded_plan_ids}
+    onexport={exportPlans}
+    onclose={() => (exporting = false)}
+  />
+{/if}
 
 <style>
   .topbar, .tools, .period { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }

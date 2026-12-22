@@ -27,10 +27,10 @@ Software und liegt unter `docs/plans/`. ✓ = erledigt.
 | 11 – Infobereich und Erinnerungen ✓ | Symbol neben der Uhr, X blendet aus, Autostart mit Windows, tägliche Windows-Benachrichtigung zu fälligen und überfälligen Aufgaben, Klick öffnet die Übersicht; Dialog „Start und Erinnerung“ | Erinnert, auch wenn das Fenster zu ist – v1.5 |
 | 12 – Schnellerfassung ✓ | Neue Aufgabe direkt in der Übersicht (Eingabezeile mit Datum) und am Kalendertag („+“), mit Wahl des Plans; Taste N; zuletzt verwendeter Plan vorausgewählt | Aufgaben dort anlegen, wo man gerade schaut – v1.6 |
 | 13 – Verschieben und Kopieren ✓ | Aufgabe aus den Details in einen anderen Plan verschieben oder als offene Kopie anlegen, mit Wahl des Buckets; Bezeichnungen werden nach Namen zugeordnet oder angelegt; Hinweis mit „Anzeigen“ | Aufgaben wandern mit, ohne Neuerfassen – v1.7 |
+| 14 – ICS-Export ✓ | „Exportieren …“ im Kalender: offene Aufgaben mit Fälligkeit aus gewählten Plänen als Kalenderdatei, mit Plan, Notizen und Checkliste | Fälligkeiten auch in Proton Kalender sehen – v1.8 |
 
 ### Geplant
 
 | Plan | Inhalt |
 |---|---|
-| 14 – ICS-Export | Fällige Aufgaben als Kalenderdatei für andere Kalender-Apps |
 | 15 – Drucken und PDF | Plan, Liste oder Übersicht übersichtlich drucken bzw. als PDF speichern |

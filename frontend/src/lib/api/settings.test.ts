@@ -38,10 +38,10 @@ describe('API für Einstellungen', () => {
     ['setAutostart', () => api.setAutostart(true), 'PUT', '/api/settings/autostart', { enabled: true }],
     [
       'setCalendarView',
-      () => api.setCalendarView({ mode: 'week', hidden_plan_ids: [3] }),
+      () => api.setCalendarView({ mode: 'week', hidden_plan_ids: [3], export_excluded_plan_ids: [4] }),
       'PUT',
       '/api/settings/calendar-view',
-      { mode: 'week', hidden_plan_ids: [3] },
+      { mode: 'week', hidden_plan_ids: [3], export_excluded_plan_ids: [4] },
     ],
   ] as const)('%s', async (_name, call, method, url, body) => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));

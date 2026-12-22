@@ -677,3 +677,82 @@ Nach `~/.claude/memory/domain/sicheres-programmieren.md`:
 - **Fokus:** kehrt nach dem Schließen des Dialogs auf den Knopf zurück, aber erst, wenn der Dialog
   weg ist. Vorher nimmt der Browser den Fokus dort nicht an.
 - **Hinweis:** sitzt etwas höher als bisher, weil er mit Knopf sonst die Rückgängig-Leiste überlappt.
+
+## Erweiterung: ICS-Export (Plan 14)
+
+Stand: 2026-12-22 · abgestimmt im Brainstorming
+
+**Zweck:** Offene Aufgaben mit Fälligkeit als Kalenderdatei speichern und in Proton Kalender (oder
+ein anderes Kalenderprogramm) importieren, um sie auch unterwegs zu sehen.
+
+### Oberfläche und Verhalten
+
+- **Einstieg:** Knopf **Exportieren …** oben in der Ansicht „Kalender“.
+- **Dialog:** alle aktiven Pläne mit Häkchen und Anzahl der offenen Aufgaben mit Fälligkeit, etwa
+  „Garten (4)“. **Speichern …** ist gesperrt, solange die Auswahl keine solche Aufgabe enthält.
+- **Speichern:** Windows-Dialog „Speichern unter“, Vorschlag „Downloads“ und
+  `aufgaben-JJJJ-MM-TT.ics`. Im Browserbetrieb ein gewöhnlicher Download.
+- **Gemerkt** werden die abgewählten Pläne, und zwar beim Speichern. Neue Pläne sind angehakt.
+- **Unabhängig** von Suche und ausgeblendeten Plänen im Kalender.
+
+| Feld im Kalendereintrag | Inhalt |
+|---|---|
+| Tag | ganztägig am Fälligkeitstag; Überfälliges am ursprünglichen Tag |
+| Titel | Titel der Aufgabe |
+| Beschreibung | Plan, Notizen, Checkliste (☐/☑); keine Links |
+| Kennung (`UID`) | `uid` der Aufgabe, bleibt bei jedem Export gleich |
+| Verfügbarkeit | frei (`TRANSPARENT`), keine Erinnerung |
+
+- **Serien:** nur der aktuelle Termin. Die Nachfolgerin ist eine neue Aufgabe mit eigener `uid`; eine
+  exportierte Serie stünde nach dem nächsten Export doppelt im Kalender.
+- **Momentaufnahme:** Ein erneuter Import in Proton ändert vorhandene Termine, statt sie zu verdoppeln
+  (Handtest 2026-12-22). Erledigtes
+  und Gelöschtes verschwindet dort aber nicht. Empfehlung in Dialog und Anleitung: eigener Kalender
+  „Aufgaben“, zum Aufräumen löschen und neu importieren.
+- **Nicht im Umfang:** Abo-Adresse, automatischer Abgleich, Import, erledigte Aufgaben, Aufgaben ohne
+  Fälligkeit, Uhrzeiten, Erinnerungen.
+
+### Architektur
+
+- **Endpunkt:** `GET /api/calendar/export?plan_id=1&plan_id=2` liefert `text/calendar`. Er ändert nichts.
+- **`domain/ics.py`:** reine Logik, Termine → Text (maskieren, Zeilen falten, CRLF). Kein neues Paket:
+  Gebraucht werden sechs Felder, und nur geschrieben, nie gelesen.
+- **`services/calendar_export.py`:** wählt die Aufgaben und baut die Beschreibung.
+- **Einstellung:** `CalendarView` bekommt `export_excluded_plan_ids`. Alte gespeicherte Werte ohne das
+  Feld bleiben gültig, keine Migration.
+- **Frontend:** `ExportDialog.svelte` holt die Datei per `fetch` und speichert sie als Blob über einen
+  Link mit `download`. So erscheinen Fehler im Dialog, statt das Fenster zu ersetzen.
+- **Programmfenster:** `webview.settings["ALLOW_DOWNLOADS"] = True`; pywebview zeigt dann selbst den
+  Speichern-Dialog.
+- **Verworfen:** Server schreibt nach „Downloads“ (die API dürfte dann Dateien anlegen); eigener
+  Dialog aus Python (nur im Programmfenster, mehr Code).
+
+### Fehlerbehandlung
+
+- Meldung im Dialog, der offen bleibt: Plan gelöscht (404) oder archiviert (`plan_archived`), dann lädt
+  auch die Planliste neu; inzwischen nichts mehr fällig (`nothing_to_export`).
+- Eine Löschung in der Rückgängig-Frist wird vor dem Export abgeschickt, sonst stünde die gelöschte
+  Aufgabe in der Datei.
+- Ob im Windows-Dialog gespeichert oder abgebrochen wurde, erfährt die Oberfläche nicht. Sie meldet
+  deshalb keinen Erfolg.
+
+### Sicherheit
+
+Nach `~/.claude/memory/domain/sicheres-programmieren.md`:
+
+- **Lokale API:** hinter der Sitzung (Test: 401). Nur lesend, Antwort mit `Cache-Control: no-store`.
+- **Eingaben:** 1 bis 500 Plan-Nummern im Bereich von SQLite, sonst 422.
+- **Einschleusen von Einträgen:** Alle Texte, auch die `uid` (kann aus einer fremden Sicherung stammen),
+  werden maskiert und von Steuerzeichen befreit. Kein Text kann eine neue Zeile beginnen.
+- **Ressourcen:** Falten und Maskieren in linearer Zeit, Test mit großen Daten.
+- **Downloads im Fenster:** Die Freigabe gilt für das ganze Fenster. Es lädt nur die eigene Oberfläche
+  (CSP `default-src 'self'`), und jeder Download braucht den Speichern-Dialog.
+- **Datenschutz:** Die Datei ist unverschlüsselt; die Anleitung rät, sie nach dem Import zu löschen.
+- Security-Scan der Änderungen vor dem Release (Start nach Bestätigung).
+
+### Tests
+
+- pytest: Format (Maskierung, Falten mit Umlauten und Emojis, Tagesgrenzen), Auswahl, Fehler, Schutz.
+- vitest: Zählen und Auswahl, Abruf und Speichern. Browserabnahme im Testordner.
+- Nur im Programmfenster prüfbar: Speichern-Dialog. Nur durch den Nutzer: Import in Proton, erneuter
+  Import nach einer Änderung, lange Notizen.

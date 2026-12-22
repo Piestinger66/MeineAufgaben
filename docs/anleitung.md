@@ -258,6 +258,25 @@ Ansicht (Monat oder Woche) und ausgeblendete Pläne merkt sich das Programm. Der
 immer beim heutigen Tag. In schmalen Fenstern und neben den Details lässt er sich waagrecht
 verschieben.
 
+### In einen anderen Kalender übernehmen
+
+**Exportieren …** oben im Kalender speichert deine offenen Aufgaben mit Fälligkeit als Kalenderdatei
+(`.ics`), etwa für Proton Kalender. Hinter jedem Plan steht, wie viele Aufgaben er beisteuert. Nicht
+gewünschte Pläne hakst du ab; beim Speichern merkt sich das Programm die Auswahl. Suche und ausgeblendete
+Pläne spielen keine Rolle.
+
+Jede Aufgabe wird ein ganztägiger Termin am Fälligkeitstag, mit Plan, Notizen und Checkliste in der
+Beschreibung. Links sind nicht dabei. Von wiederkehrenden Aufgaben kommt nur der aktuelle Termin mit.
+
+**In Proton Kalender importieren:** Lege dort am besten einen eigenen Kalender „Aufgaben“ an und
+importiere die Datei in den Einstellungen in diesen Kalender.
+
+- **Die Datei ist eine Momentaufnahme.** Spätere Änderungen kommen erst mit dem nächsten Export und
+  Import an. Proton ändert dabei die vorhandenen Termine, statt sie zu verdoppeln.
+- **Erledigtes und Gelöschtes bleibt im anderen Kalender stehen.** Zum Aufräumen den Kalender „Aufgaben“
+  dort löschen, neu anlegen und frisch importieren.
+- **Die Datei ist nicht verschlüsselt.** Lösche sie nach dem Import aus dem Ordner „Downloads“.
+
 ## Tastenkürzel
 
 - **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle, Übersicht: in der

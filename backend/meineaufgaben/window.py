@@ -426,6 +426,10 @@ def run_window(on_shown: Callable[[], None] | None = None, *, background: bool =
     except ImportError:
         sys.exit("pywebview fehlt. Bitte im Ordner backend „uv sync“ ausführen.")
 
+    # Sonst bricht pywebview jeden Download ab. Mit der Einstellung zeigt es „Speichern unter“
+    # (Kalenderdatei, Plan 14).
+    webview.settings["ALLOW_DOWNLOADS"] = True
+
     port = free_port()
     # Sitzungsgeheimnis: Das Fenster öffnet die Anmelde-Adresse, bekommt dort das
     # Cookie und wird auf die Oberfläche umgeleitet. Nur dieses Fenster kennt das Geheimnis.

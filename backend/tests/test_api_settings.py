@@ -181,15 +181,16 @@ def test_calendar_is_remembered_and_shown_in_title(client, titles):
 
 
 CALENDAR_URL = "/api/settings/calendar-view"
+DEFAULT_CALENDAR = {"mode": "month", "hidden_plan_ids": [], "export_excluded_plan_ids": []}
 
 
 def test_calendar_view_defaults_to_month(client):
-    assert client.get(CALENDAR_URL).json() == {"mode": "month", "hidden_plan_ids": []}
+    assert client.get(CALENDAR_URL).json() == DEFAULT_CALENDAR
 
 
 def test_calendar_view_is_remembered_without_duplicates(client):
-    sent = {"mode": "week", "hidden_plan_ids": [3, 1, 3]}
-    saved = {"mode": "week", "hidden_plan_ids": [3, 1]}
+    sent = {"mode": "week", "hidden_plan_ids": [3, 1, 3], "export_excluded_plan_ids": [2, 2]}
+    saved = {"mode": "week", "hidden_plan_ids": [3, 1], "export_excluded_plan_ids": [2]}
     assert client.put(CALENDAR_URL, json=sent).json() == saved
     assert client.get(CALENDAR_URL).json() == saved
 
@@ -200,6 +201,7 @@ def test_calendar_view_is_remembered_without_duplicates(client):
         {"mode": "jahr"},
         {"mode": "week", "hidden_plan_ids": ["x"]},
         {"mode": "week", "hidden_plan_ids": list(range(501))},
+        {"mode": "week", "export_excluded_plan_ids": list(range(501))},
         {"mode": "week", "unbekannt": 1},
     ],
 )
@@ -211,15 +213,23 @@ def test_calendar_view_rejects_invalid(client, bad):
 def test_broken_stored_calendar_view_falls_back_to_default(client, session):
     session.add(AppSetting(key="calendar_view", value='{"mode": "jahr"}'))
     session.commit()
-    assert client.get(CALENDAR_URL).json() == {"mode": "month", "hidden_plan_ids": []}
+    assert client.get(CALENDAR_URL).json() == DEFAULT_CALENDAR
 
 
-def test_deleted_plan_is_no_longer_hidden(client, make_plan):
-    """SQLite vergibt IDs neu: Ein neuer Plan darf nicht unsichtbar starten."""
+def test_calendar_view_saved_before_plan_14_stays_valid(client, session):
+    session.add(AppSetting(key="calendar_view", value='{"mode": "week", "hidden_plan_ids": [3]}'))
+    session.commit()
+    saved = {"mode": "week", "hidden_plan_ids": [3], "export_excluded_plan_ids": []}
+    assert client.get(CALENDAR_URL).json() == saved
+
+
+@pytest.mark.parametrize("field", ["hidden_plan_ids", "export_excluded_plan_ids"])
+def test_deleted_plan_is_forgotten_in_calendar(client, make_plan, field):
+    """SQLite vergibt IDs neu: Ein neuer Plan darf nicht unsichtbar oder abgewählt starten."""
     plan = make_plan()
-    client.put(CALENDAR_URL, json={"mode": "week", "hidden_plan_ids": [plan["id"], 77]})
+    client.put(CALENDAR_URL, json={"mode": "week", field: [plan["id"], 77]})
     client.delete(f"/api/plans/{plan['id']}")
-    assert client.get(CALENDAR_URL).json() == {"mode": "week", "hidden_plan_ids": [77]}
+    assert client.get(CALENDAR_URL).json()[field] == [77]
 
 
 def test_calendar_view_needs_session(app):

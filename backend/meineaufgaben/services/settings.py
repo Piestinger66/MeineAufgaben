@@ -223,11 +223,15 @@ def remember_quick_add_plan(session: Session, plan_id: int) -> None:
 
 def forget_plan(session: Session, plan_id: int) -> None:
     """Nach dem Löschen eines Plans: seine gemerkte Ansicht, sein Ausblenden im Kalender und
-    seine Vorauswahl in der Schnellerfassung entfernen (SQLite kann die ID später wieder
-    vergeben)."""
+    beim Export und seine Vorauswahl in der Schnellerfassung entfernen (SQLite kann die ID
+    später wieder vergeben)."""
     view = calendar_view(session)
-    if plan_id in view.hidden_plan_ids:
-        view.hidden_plan_ids.remove(plan_id)
+    remembered = [
+        ids for ids in (view.hidden_plan_ids, view.export_excluded_plan_ids) if plan_id in ids
+    ]
+    for ids in remembered:
+        ids.remove(plan_id)
+    if remembered:
         set_calendar_view(session, view)
     forgotten = [_plan_view_key(plan_id)]
     if _read(session, QUICK_ADD_PLAN) == plan_id:

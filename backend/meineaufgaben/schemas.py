@@ -171,6 +171,10 @@ class CalendarView(Input):
     hidden_plan_ids: Annotated[list[int], AfterValidator(_unique)] = Field(
         default_factory=list, max_length=MAX_HIDDEN_PLANS
     )
+    # beim Export abgewählt (Plan 14); fehlt in Werten aus älteren Fassungen
+    export_excluded_plan_ids: Annotated[list[int], AfterValidator(_unique)] = Field(
+        default_factory=list, max_length=MAX_HIDDEN_PLANS
+    )
 
 
 ReminderTime = Annotated[str, Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]

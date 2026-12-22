@@ -6,6 +6,12 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Kalenderdatei (ICS):** **Exportieren …** im Kalender speichert offene Aufgaben mit Fälligkeit aus
+  den gewählten Plänen als Datei für Proton Kalender und andere Kalenderprogramme, mit Plan, Notizen und
+  Checkliste.
+
 ## [1.7.0] – 2026-12-22
 
 ### Neu

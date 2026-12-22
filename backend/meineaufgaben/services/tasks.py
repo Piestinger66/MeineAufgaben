@@ -102,7 +102,7 @@ def create_task(session: Session, bucket_id: int, data: TaskCreate) -> Task:
     return task
 
 
-def _active_plan(session: Session, plan_id: int) -> Plan:
+def active_plan(session: Session, plan_id: int) -> Plan:
     plan = get_plan(session, plan_id)
     if plan.archived:
         raise DomainError(
@@ -129,7 +129,7 @@ def _first_bucket(session: Session, plan: Plan) -> Bucket:
 def create_task_in_plan(session: Session, plan_id: int, data: QuickTaskCreate) -> Task:
     """Schnellerfassung: ganz oben in den ersten Bucket, notfalls in einen neuen
     „Zu erledigen“. Merkt den Plan als Vorauswahl – alles in einem Commit."""
-    plan = _active_plan(session, plan_id)
+    plan = active_plan(session, plan_id)
     _require_room(session, plan.id)
     bucket = _first_bucket(session, plan)
     task = Task(
@@ -336,7 +336,7 @@ def move_task(session: Session, task_id: int, data: TaskTarget) -> Task:
 
 def _prepare_target(session: Session, task: Task, data: TaskTarget) -> tuple[Bucket, list[Label]]:
     """Ziel prüfen, fehlenden Bucket und fehlende Bezeichnungen anlegen (ohne Commit)."""
-    plan = _active_plan(session, data.plan_id)
+    plan = active_plan(session, data.plan_id)
     _require_room(session, plan.id)
     if data.bucket_id is None:
         bucket = _first_bucket(session, plan)

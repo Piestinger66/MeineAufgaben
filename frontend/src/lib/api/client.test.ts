@@ -1,9 +1,30 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { L } from '../labels.de';
-import { ApiError, errorFromResponse, request } from './client';
+import { ApiError, errorFromResponse, request, requestBlob } from './client';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+describe('requestBlob', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('liefert die Datei', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('BEGIN:VCALENDAR'));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await (await requestBlob('/datei')).text()).toBe('BEGIN:VCALENDAR');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/datei');
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({ 'X-MeineAufgaben': '1' });
+  });
+
+  it('meldet Fehler des Backends statt sie als Datei zu liefern', async () => {
+    const body = { detail: { code: 'nothing_to_export', message: 'Nichts fällig.' } };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(body, 422)));
+    await expect(requestBlob('/datei')).rejects.toMatchObject({
+      code: 'nothing_to_export',
+      message: 'Nichts fällig.',
+    });
+  });
+});
 
 describe('request', () => {
   afterEach(() => vi.unstubAllGlobals());

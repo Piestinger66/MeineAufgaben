@@ -124,6 +124,8 @@ export type CalendarMode = 'month' | 'week';
 export interface CalendarView {
   mode: CalendarMode;
   hidden_plan_ids: number[];
+  /** beim Export abgewählt */
+  export_excluded_plan_ids: number[];
 }
 
 export type DueFilter = 'overdue' | 'today' | 'this_week' | 'no_date';

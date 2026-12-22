@@ -61,6 +61,11 @@ export function requestRaw<T>(method: Method, path: string, body: Blob, contentT
   return send<T>(method, path, { ...APP_HEADERS, 'Content-Type': contentType }, body);
 }
 
+/** Antwort als Datei statt JSON. */
+export async function requestBlob(path: string): Promise<Blob> {
+  return (await fetchOk('GET', path, { ...APP_HEADERS })).blob();
+}
+
 async function send<T>(
   method: Method,
   path: string,
@@ -68,6 +73,19 @@ async function send<T>(
   body?: BodyInit,
   options: RequestOptions = {},
 ): Promise<T> {
+  const response = await fetchOk(method, path, headers, body, options);
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+/** Wirft ApiError, wenn der Server nicht erreichbar ist oder einen Fehler meldet. */
+async function fetchOk(
+  method: Method,
+  path: string,
+  headers: Record<string, string>,
+  body?: BodyInit,
+  options: RequestOptions = {},
+): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, { method, headers, body, ...options });
@@ -77,8 +95,7 @@ async function send<T>(
   if (!response.ok) {
     throw errorFromResponse(response.status, await response.json().catch(() => null));
   }
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  return response;
 }
 
 export interface AppInfo {

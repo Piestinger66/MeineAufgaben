@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from meineaufgaben import __version__
-from meineaufgaben.api import backups, buckets, labels, plans, tasks
+from meineaufgaben.api import backups, buckets, calendar_export, labels, plans, tasks
 from meineaufgaben.api import settings as settings_api
 from meineaufgaben.config import DEV_PORT, ICON_PATH, Settings, load_settings
 from meineaufgaben.db.session import make_engine
@@ -149,6 +149,7 @@ def create_app(
         tasks.router,
         settings_api.router,
         backups.router,
+        calendar_export.router,
     ):
         app.include_router(router)
 
