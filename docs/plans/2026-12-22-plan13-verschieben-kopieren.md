@@ -1188,5 +1188,5 @@ export class Notice {
 - [x] **Schritt 5: Security-Scan** der Änderungen seit `7d3c6ea`, nach Bestätigung durch den Nutzer.
   Der Änderungs-Scan liest nur Committetes, also vorher Commit mit Freigabe. Befunde beheben.
 
-- [ ] **Schritt 6: Release 1.7.0** – Version an allen drei Stellen, `uv lock`,
+- [x] **Schritt 6: Release 1.7.0** – Version an allen drei Stellen, `uv lock`,
   `npm install --package-lock-only`; Commit, Tag und Push nur nach Freigabe.

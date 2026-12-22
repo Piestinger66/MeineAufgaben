@@ -1,6 +1,6 @@
 # Meine Aufgaben – Anleitung
 
-Diese Anleitung beschreibt Version 1.6.
+Diese Anleitung beschreibt Version 1.7.
 
 ## Starten
 
