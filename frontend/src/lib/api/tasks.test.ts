@@ -45,6 +45,20 @@ describe('API für Aufgaben', () => {
       '/api/tasks/7',
       { recurrence: null },
     ],
+    [
+      'moveTask',
+      () => api.moveTask(7, { plan_id: 3, bucket_id: 5 }),
+      'POST',
+      '/api/tasks/7/move',
+      { plan_id: 3, bucket_id: 5 },
+    ],
+    [
+      'copyTask',
+      () => api.copyTask(7, { plan_id: 3, bucket_id: null }),
+      'POST',
+      '/api/tasks/7/copy',
+      { plan_id: 3, bucket_id: null },
+    ],
     ['deleteTask', () => api.deleteTask(7), 'DELETE', '/api/tasks/7', undefined],
     [
       'orderBucket',

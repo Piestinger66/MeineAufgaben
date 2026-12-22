@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api/client';
 import * as myTasksApi from './api/myTasks';
+import * as plansApi from './api/plans';
 import * as settingsApi from './api/settings';
 import * as taskApi from './api/tasks';
 import { OpenTasks } from './openTasks.svelte';
@@ -29,6 +30,7 @@ const answer = (fields: Partial<TaskUpdateResult> = {}): TaskUpdateResult => ({
 describe('OpenTasks', () => {
   const notify = vi.fn();
   const refreshPlans = vi.fn();
+  const announceTransfer = vi.fn();
   let errors: unknown[];
   let store: OpenTasks;
 
@@ -40,6 +42,7 @@ describe('OpenTasks', () => {
       attempt: (action) => action().catch((e) => void errors.push(e)),
       notify,
       refreshPlans,
+      announceTransfer,
     });
     vi.mocked(myTasksApi.listMyTasks).mockResolvedValue([task(), task({ id: 2, title: 'Müll' })]);
     await store.reload();
@@ -130,6 +133,64 @@ describe('OpenTasks', () => {
       vi.mocked(settingsApi.getQuickAddPlan).mockResolvedValue({ plan_id: 5 });
       await store.loadPreferred();
       expect(store.preferredPlanId).toBe(5);
+    });
+  });
+
+  describe('Verschieben und Kopieren', () => {
+    const detail = (id: number) => ({
+      id, name: `Plan ${id}`, color: 'blau' as const, archived: false, buckets: [], labels: [],
+    });
+    const target = { plan_id: 3, bucket_id: null };
+
+    beforeEach(async () => {
+      refreshPlans.mockResolvedValue(undefined);
+      vi.mocked(plansApi.getPlan).mockImplementation(async (id) => detail(id));
+      await store.open(store.tasks[0]);
+    });
+
+    it('Verschieben: Aufgabe wechselt den Plan, das Panel schließt', async () => {
+      const moved = task({ plan_id: 3 });
+      vi.mocked(taskApi.moveTask).mockResolvedValue(moved);
+      await store.transfer('move', target);
+      expect(taskApi.moveTask).toHaveBeenCalledExactlyOnceWith(1, target);
+      expect(store.tasks.map((t) => [t.id, t.plan_id])).toEqual([[1, 3], [2, 1]]);
+      expect(store.openTaskId).toBeNull();
+      expect(announceTransfer).toHaveBeenCalledExactlyOnceWith('move', moved);
+    });
+
+    it('Kopieren: Kopie erscheint trotz Suche, das Original bleibt offen', async () => {
+      vi.mocked(taskApi.copyTask).mockResolvedValue(task({ id: 7, plan_id: 3 }));
+      store.query = 'Müll';
+      await store.transfer('copy', target);
+      expect(store.visible.map((t) => t.id)).toEqual([2, 7]);
+      expect(store.openTaskId).toBe(1);
+      expect(store.fresh).toBe(7);
+    });
+
+    it('Kopieren im eigenen Plan lässt das Panel stehen', async () => {
+      vi.mocked(taskApi.copyTask).mockResolvedValue(task({ id: 7 }));
+      await store.transfer('copy', { plan_id: 1, bucket_id: null });
+      expect(store.openPlan?.id).toBe(1);
+    });
+
+    it('lädt den Zielplan danach frisch (neue Bezeichnungen, neuer Bucket)', async () => {
+      vi.mocked(taskApi.moveTask).mockResolvedValue(task({ plan_id: 3 }));
+      await store.transfer('move', target);
+      await store.open(store.tasks[0]);
+      vi.mocked(taskApi.copyTask).mockResolvedValue(task({ id: 7, plan_id: 1 }));
+      vi.mocked(plansApi.getPlan).mockClear();
+      await store.transfer('copy', { plan_id: 1, bucket_id: null });
+      await store.open(store.tasks[1]);
+      expect(plansApi.getPlan).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
+    it('Fehler: alles bleibt, der Dialog bekommt ihn', async () => {
+      const error = new ApiError(422, 'too_many_tasks', 'voll');
+      vi.mocked(taskApi.moveTask).mockRejectedValue(error);
+      await expect(store.transfer('move', target)).rejects.toBe(error);
+      expect(store.tasks[0].plan_id).toBe(1);
+      expect(store.openTaskId).toBe(1);
+      expect([errors, announceTransfer.mock.calls]).toEqual([[], []]);
     });
   });
 });

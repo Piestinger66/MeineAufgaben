@@ -19,9 +19,11 @@
     plans: PlanSummary[];
     today: string;
   }
-  let { plans, today, deletion, attempt, notify, refreshPlans }: Props = $props();
+  let { plans, today, deletion, attempt, notify, refreshPlans, announceTransfer }: Props = $props();
 
-  const store = new OpenTasks(untrack(() => ({ deletion, attempt, notify, refreshPlans })));
+  const store = new OpenTasks(
+    untrack(() => ({ deletion, attempt, notify, refreshPlans, announceTransfer })),
+  );
   let view = $state<CalendarView | null>(null); // null = noch nicht geladen
   let anchor = $state(untrack(() => today)); // irgendein Tag im gezeigten Zeitraum
   let pinnedId = $state<number | null>(null); // zuletzt verschoben oder neu angelegt
@@ -201,7 +203,7 @@
       </div>
     {/if}
   </div>
-  <OpenTaskPanel {store} />
+  <OpenTaskPanel {store} {plans} />
 </div>
 
 <style>

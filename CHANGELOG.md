@@ -6,6 +6,13 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Verschieben und Kopieren zwischen Plänen:** **Verschieben / Kopieren …** in den Details bringt
+  eine Aufgabe in einen anderen Plan oder legt dort eine offene Kopie an, mit Wahl des Buckets.
+  Bezeichnungen werden nach dem Namen zugeordnet, fehlende angelegt. Der Hinweis danach öffnet die
+  Aufgabe mit **Anzeigen** im Zielplan.
+
 ## [1.6.0] – 2026-12-22
 
 ### Neu

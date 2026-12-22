@@ -257,6 +257,16 @@ class TaskOrder(Input):
     ids: list[int] = Field(max_length=MAX_TASKS)
 
 
+RowId = Annotated[int, Field(ge=1, le=2**63 - 1)]  # mehr kann SQLite nicht speichern
+
+
+class TaskTarget(Input):
+    """Ziel beim Verschieben und Kopieren; ohne Bucket gilt der erste (notfalls ein neuer)."""
+
+    plan_id: RowId
+    bucket_id: RowId | None = None
+
+
 class ChecklistCreate(Input):
     text: ChecklistText
 

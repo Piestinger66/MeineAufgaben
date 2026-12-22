@@ -19,7 +19,7 @@ from meineaufgaben.db.models import (
 from meineaufgaben.domain import limits
 from meineaufgaben.domain.recurrence import RecurUnit, Rule, days_to_mask, next_due
 from meineaufgaben.errors import DomainError, NotFoundError
-from meineaufgaben.schemas import QuickTaskCreate, TaskCreate, TaskUpdate
+from meineaufgaben.schemas import QuickTaskCreate, TaskCreate, TaskTarget, TaskUpdate
 from meineaufgaben.services import settings as settings_service
 from meineaufgaben.services.buckets import get_bucket
 from meineaufgaben.services.plans import DEFAULT_BUCKET_NAME, get_plan
@@ -102,15 +102,17 @@ def create_task(session: Session, bucket_id: int, data: TaskCreate) -> Task:
     return task
 
 
-def create_task_in_plan(session: Session, plan_id: int, data: QuickTaskCreate) -> Task:
-    """Schnellerfassung: ganz oben in den ersten Bucket, notfalls in einen neuen
-    „Zu erledigen“. Merkt den Plan als Vorauswahl – alles in einem Commit."""
+def _active_plan(session: Session, plan_id: int) -> Plan:
     plan = get_plan(session, plan_id)
     if plan.archived:
         raise DomainError(
             "plan_archived", "Der Plan ist archiviert. Bitte einen anderen Plan wählen."
         )
-    _require_room(session, plan.id)
+    return plan
+
+
+def _first_bucket(session: Session, plan: Plan) -> Bucket:
+    """Erster Bucket des Plans, notfalls ein neuer „Zu erledigen“ (noch ohne Commit)."""
     bucket = session.scalar(
         select(Bucket)
         .where(Bucket.plan_id == plan.id)
@@ -121,6 +123,15 @@ def create_task_in_plan(session: Session, plan_id: int, data: QuickTaskCreate) -
         bucket = Bucket(plan_id=plan.id, name=DEFAULT_BUCKET_NAME, sort_order=0)
         session.add(bucket)
         session.flush()
+    return bucket
+
+
+def create_task_in_plan(session: Session, plan_id: int, data: QuickTaskCreate) -> Task:
+    """Schnellerfassung: ganz oben in den ersten Bucket, notfalls in einen neuen
+    „Zu erledigen“. Merkt den Plan als Vorauswahl – alles in einem Commit."""
+    plan = _active_plan(session, plan_id)
+    _require_room(session, plan.id)
+    bucket = _first_bucket(session, plan)
     task = Task(
         plan_id=plan.id,
         bucket=bucket,
@@ -217,6 +228,30 @@ def _set_rule(task: Task, rule: dict | None, reset_anchor: bool) -> None:
         task.recur_month_day = task.due_date.day
 
 
+def _duplicate(task: Task, **fields) -> Task:
+    """Neue offene Aufgabe mit dem Inhalt von task; Ort, Termine und Bezeichnungen in fields.
+    Gemeinsam für die Nachfolgerin einer Serie und für Kopien."""
+    return Task(
+        title=task.title,
+        notes=task.notes,
+        priority=task.priority,
+        recur_unit=task.recur_unit,
+        recur_interval=task.recur_interval,
+        recur_weekdays=task.recur_weekdays,
+        recur_month_day=task.recur_month_day,
+        recur_until=task.recur_until,
+        checklist_items=[
+            ChecklistItem(text=item.text, sort_order=item.sort_order)
+            for item in task.checklist_items
+        ],
+        links=[
+            TaskLink(name=link.name, target=link.target, sort_order=link.sort_order)
+            for link in task.links
+        ],
+        **fields,
+    )
+
+
 def _spawn_successor(session: Session, task: Task, result: TaskUpdateResult) -> None:
     """Nachfolgerin mit dem nächsten Termin oben im selben Bucket anlegen."""
     if task.recur_unit is None or task.due_date is None:
@@ -241,31 +276,16 @@ def _spawn_successor(session: Session, task: Task, result: TaskUpdateResult) -> 
         start = task.start_date + (due - task.due_date) if task.start_date else None
     except OverflowError:
         start = None
-    successor = Task(
+    successor = _duplicate(
+        task,
         plan_id=task.plan_id,
         bucket_id=task.bucket_id,
-        title=task.title,
-        notes=task.notes,
-        priority=task.priority,
         start_date=start,
         due_date=due,
         sort_order=_top_of(session, task.bucket_id),
-        recur_unit=task.recur_unit,
-        recur_interval=task.recur_interval,
-        recur_weekdays=task.recur_weekdays,
-        recur_month_day=task.recur_month_day,
-        recur_until=task.recur_until,
         previous_task_id=task.id,
         untouched=True,
         labels=list(task.labels),
-        checklist_items=[
-            ChecklistItem(text=item.text, sort_order=item.sort_order)
-            for item in task.checklist_items
-        ],
-        links=[
-            TaskLink(name=link.name, target=link.target, sort_order=link.sort_order)
-            for link in task.links
-        ],
     )
     session.add(successor)
     session.flush()
@@ -293,6 +313,84 @@ def _labels_of_plan(session: Session, plan_id: int, ids: list[int]) -> list[Labe
     if len(labels) != len(wanted):
         raise DomainError("invalid_label", "Eine Bezeichnung gehört nicht zu diesem Plan.")
     return labels
+
+
+def move_task(session: Session, task_id: int, data: TaskTarget) -> Task:
+    """In einen anderen Plan verschieben, ganz oben in den Ziel-Bucket – ein Commit.
+
+    Gilt als Bearbeitung (untouched): Das Zurücknehmen einer erledigten Vorgängerin löscht die
+    verschobene Aufgabe nicht mehr."""
+    task = get_task(session, task_id)
+    if data.plan_id == task.plan_id:
+        raise DomainError("same_plan", "Die Aufgabe ist schon in diesem Plan.")
+    bucket, labels = _prepare_target(session, task, data)
+    sort_order = _top_of(session, bucket.id)
+    task.plan_id = bucket.plan_id
+    task.bucket = bucket
+    task.sort_order = sort_order
+    task.labels = labels
+    task.untouched = False
+    session.commit()
+    return task
+
+
+def _prepare_target(session: Session, task: Task, data: TaskTarget) -> tuple[Bucket, list[Label]]:
+    """Ziel prüfen, fehlenden Bucket und fehlende Bezeichnungen anlegen (ohne Commit)."""
+    plan = _active_plan(session, data.plan_id)
+    _require_room(session, plan.id)
+    if data.bucket_id is None:
+        bucket = _first_bucket(session, plan)
+    else:
+        bucket = session.get(Bucket, data.bucket_id)
+        if bucket is None or bucket.plan_id != plan.id:
+            raise DomainError("invalid_bucket", "Der Bucket gehört nicht zum gewählten Plan.")
+    return bucket, _labels_in(task, plan)
+
+
+def _labels_in(task: Task, plan: Plan) -> list[Label]:
+    """Bezeichnungen der Aufgabe im Zielplan: genau gleicher Name, sonst ohne Rücksicht auf
+    Groß-/Kleinschreibung, sonst neu mit derselben Farbe."""
+    if plan.id == task.plan_id:
+        return list(task.labels)
+    exact: dict[str, Label] = {}
+    folded: dict[str, Label] = {}
+    for label in plan.labels:
+        exact.setdefault(label.name, label)
+        folded.setdefault(label.name.casefold(), label)
+    result: list[Label] = []
+    for label in sorted(task.labels, key=lambda item: item.id):
+        key = label.name.casefold()
+        match = exact.get(label.name) or folded.get(key)
+        if match is None:
+            if len(plan.labels) >= limits.MAX_LABELS:
+                raise DomainError(
+                    "too_many_labels",
+                    f"Der Zielplan hat schon {limits.MAX_LABELS} Bezeichnungen; "
+                    f"„{label.name}“ kann dort nicht angelegt werden.",
+                )
+            match = folded[key] = Label(name=label.name, color=label.color)
+            plan.labels.append(match)
+        if match not in result:
+            result.append(match)
+    return result
+
+
+def copy_task(session: Session, task_id: int, data: TaskTarget) -> Task:
+    """Offene Kopie ganz oben im Ziel-Bucket, auch im selben Plan; eigene Serie – ein Commit."""
+    task = get_task(session, task_id)
+    bucket, labels = _prepare_target(session, task, data)
+    copy = _duplicate(
+        task,
+        plan_id=bucket.plan_id,
+        bucket_id=bucket.id,
+        start_date=task.start_date,
+        due_date=task.due_date,
+        sort_order=_top_of(session, bucket.id),
+        labels=labels,
+    )
+    session.add(copy)
+    session.commit()
+    return copy
 
 
 def delete_task(session: Session, task_id: int) -> None:

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Auswahl des Plans für die Schnellerfassung; der Farbpunkt zeigt die gewählte Planfarbe.
+  // Auswahl eines Plans (Schnellerfassung, Verschieben) mit Farbpunkt des gewählten.
   import { colorCss } from '../lib/colors';
   import { L } from '../lib/labels.de';
   import type { PlanSummary } from '../lib/types';
@@ -7,8 +7,9 @@
   interface Props {
     plans: PlanSummary[];
     value: number | null;
+    label?: string;
   }
-  let { plans, value = $bindable() }: Props = $props();
+  let { plans, value = $bindable(), label = L.quickAddPlan }: Props = $props();
 
   const current = $derived(plans.find((plan) => plan.id === value));
 </script>
@@ -18,8 +19,8 @@
   <select
     bind:value
     disabled={plans.length === 0}
-    aria-label={L.quickAddPlan}
-    title={L.quickAddPlan}
+    aria-label={label}
+    title={label}
   >
     {#each plans as plan (plan.id)}
       <option value={plan.id}>{plan.name}</option>

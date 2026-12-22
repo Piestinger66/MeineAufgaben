@@ -596,3 +596,84 @@ Nach `~/.claude/memory/domain/sicheres-programmieren.md`:
 - **Neu laden von Plänen und Vorauswahl:** bei 404 und auch bei `plan_archived`.
 - **Vorauswahl:** wird beim Löschen des Plans vergessen, damit eine neu vergebene ID nicht den
   falschen Plan vorauswählt.
+
+## Erweiterung: Verschieben und Kopieren (Plan 13)
+
+Stand: 2026-12-22 · abgestimmt im Brainstorming
+
+**Zweck:** Eine Aufgabe in einen anderen Plan verschieben oder als Kopie anlegen, ohne sie neu zu
+erfassen.
+
+### Oberfläche und Verhalten
+
+- **Einstieg:** Knopf **Verschieben / Kopieren …** in der Fußzeile des Seitenpanels neben „Aufgabe
+  löschen“, also gleich in Board, Liste, Übersicht und Kalender.
+- **Dialog:** Zielplan (nur aktive) und Bucket (vorgewählt der erste), dazu **Abbrechen**,
+  **Kopieren** und **Verschieben**. Vorgeschlagen wird der zuletzt gewählte Zielplan, solange das
+  Programm läuft, sonst der erste andere aktive Plan.
+- **Eigener Plan:** Kopieren geht, Verschieben ist gesperrt mit Hinweis auf das Feld „Bucket“.
+- **Ziel:** ganz oben im gewählten Bucket. Hat der Plan keinen, wird „Zu erledigen“ angelegt.
+- **Danach** bleibt man, wo man ist. Ein Hinweis („Nach „Garten“ verschoben.“) mit **Anzeigen**
+  bleibt 8 Sekunden stehen; der Knopf öffnet den Zielplan mit der Aufgabe. Nach dem Verschieben
+  schließt sich das Panel, nach dem Kopieren bleibt das Original offen.
+
+| | Verschieben | Kopieren |
+|---|---|---|
+| Titel, Notizen, Priorität, Links, Beginn, Fälligkeit, Wiederholung | bleibt | wird übernommen |
+| Fortschritt, Checkliste | bleibt | „Nicht begonnen“, alle Einträge offen |
+| Bezeichnungen | gleichnamige des Zielplans, fehlende werden angelegt | ebenso; im eigenen Plan dieselben |
+| Serie | läuft im Zielplan weiter | zweite, unabhängige Serie |
+| `uid` | bleibt | neu |
+
+- Der Titel der Kopie bleibt gleich, ohne „Kopie von“.
+- **Nicht im Umfang:** mehrere Aufgaben auf einmal, Ziehen auf die Seitenleiste, „Rückgängig“,
+  Kopieren ganzer Pläne oder Buckets.
+
+### Architektur
+
+- **Endpunkte:** `POST /api/tasks/{id}/move` (200) und `POST /api/tasks/{id}/copy` (201), beide mit
+  `TaskTarget` (`plan_id`, `bucket_id` oder `null` = erster bzw. neuer Bucket), Antwort `TaskOut`.
+  Jeder Aufruf ist ein Commit: Es gibt keine halb verschobene Aufgabe. Verworfen wurden das
+  Erweitern von `PATCH /tasks/{id}` (vermischt Zuständigkeiten, löst das Kopieren nicht) und
+  „neu anlegen und Original löschen“ in der Oberfläche (kann auf halbem Weg abbrechen).
+- **Bezeichnungen:** Vergleich ohne Groß-/Kleinschreibung (`casefold`), genaue Übereinstimmung geht
+  vor. Treffen zwei Bezeichnungen der Aufgabe dieselbe im Zielplan, wird sie einmal zugeordnet.
+- **Serie:** Verschieben setzt `untouched = false` (wie ein Bucket-Wechsel) und lässt
+  `previous_task_id` stehen: Wird die erledigte Vorgängerin zurückgenommen, bleibt die verschobene
+  Aufgabe erhalten und die Vorgängerin verliert ihre Regel. Eine Kopie hat keine Vorgängerin.
+- **Gemeinsamer Code:** Nachfolgerin einer Serie und Kopie entstehen in derselben Funktion.
+- **Frontend:** `TransferDialog.svelte` im `TaskPanel`; `lib/transfer.ts` für Vorauswahl und Aufruf;
+  `Notice` bekommt einen optionalen Knopf. Keine Migration, kein neues Paket.
+
+### Fehlerbehandlung
+
+- Meldung im Dialog, der offen bleibt: Zielplan archiviert (`plan_archived`), voll
+  (`too_many_tasks`, `too_many_labels`), Bucket nicht im Plan (`invalid_bucket`), Verschieben in den
+  eigenen Plan (`same_plan`), Plan oder Aufgabe weg (404).
+- Bei 404 und `plan_archived` lädt die Planliste neu; nach jedem Fehler auch die Bucket-Auswahl.
+- Scheitert etwas, bleiben Aufgabe, Buckets und Bezeichnungen unverändert.
+
+### Sicherheit
+
+Nach `~/.claude/memory/domain/sicheres-programmieren.md`:
+
+- **Lokale API:** beide Endpunkte hinter Sitzung, Pflicht-Header und Origin-Prüfung, je mit Test.
+- **Eingaben:** nur Nummern (`int`, auf den Bereich von SQLite begrenzt), unbekannte Felder
+  abgelehnt. Der Bucket muss zum Zielplan gehören.
+- **SQL:** nur ORM. **Ressourcen:** `MAX_TASKS` und `MAX_LABELS` gelten für den Zielplan.
+- **Links:** Ziele werden unverändert übernommen und wie bisher vor jedem Öffnen geprüft.
+- **XSS:** Plan- und Bucketnamen nur als Text, kein `{@html}`, CSP unverändert.
+- Keine Dateien, Shell-Aufrufe, Importe oder neuen Pakete.
+- Security-Scan der Änderungen vor dem Release (Start nach Bestätigung).
+
+### Tests
+
+- pytest: beide Wege mit allen Feldern, Bezeichnungen, Serien, Grenzen (ohne Reste), Schutz.
+- vitest: Vorauswahl, API, `OpenTasks.transfer`, Hinweis mit Knopf.
+- Browserabnahme im Testordner in allen vier Ansichten, hell und dunkel; Handtest durch den Nutzer.
+
+### Umsetzung: Ergänzungen zum Entwurf
+
+- **Fokus:** kehrt nach dem Schließen des Dialogs auf den Knopf zurück, aber erst, wenn der Dialog
+  weg ist. Vorher nimmt der Browser den Fokus dort nicht an.
+- **Hinweis:** sitzt etwas höher als bisher, weil er mit Knopf sonst die Rückgängig-Leiste überlappt.

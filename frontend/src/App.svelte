@@ -39,6 +39,7 @@
     toggleCompleted,
   } from './lib/tasks';
   import { applyTheme } from './lib/theme';
+  import { sendTransfer } from './lib/transfer';
   import { activeFilter, DEFAULT_VIEW, filterTasks, isFiltering, sortTasks } from './lib/view';
   import type {
     Bucket,
@@ -53,6 +54,8 @@
     TaskChanges,
     TaskFilter,
     Theme,
+    TransferKind,
+    TransferTarget,
     ViewMode,
   } from './lib/types';
 
@@ -361,6 +364,33 @@
   const deleteLink = (linkId: number) =>
     attempt(async () => replaceTask(await taskApi.deleteLink(linkId)));
 
+  /** Aus dem Hinweis: Zielplan mit der Aufgabe öffnen. */
+  const showTask = (task: Task) =>
+    attempt(async () => {
+      await openPlan(task.plan_id);
+      openTaskId = task.id;
+    });
+
+  function announceTransfer(kind: TransferKind, task: Task) {
+    const name = plans.find((p) => p.id === task.plan_id)?.name ?? '';
+    notice.show(L.transferred[kind](name), { label: L.showTask, run: () => showTask(task) });
+  }
+
+  /** Geöffnete Aufgabe verschieben oder kopieren. Wirft Fehler – der Dialog zeigt sie an. */
+  async function transferTask(kind: TransferKind, target: TransferTarget) {
+    const source = openTask;
+    if (!source) return;
+    const result = await sendTransfer(kind, source.id, target, refreshPlans);
+    if (kind === 'move') {
+      tasks = tasks.filter((t) => t.id !== source.id);
+      if (openTaskId === source.id) openTaskId = null;
+    } else if (result.plan_id === plan?.id) {
+      tasks = [...tasks.filter((t) => t.id !== result.id), result];
+      if (filtering) keep = [...keep, result.id];
+    }
+    announceTransfer(kind, result);
+  }
+
   function deleteTask(task: Task) {
     openTaskId = null;
     // führt ein noch wartendes Löschen vorher aus
@@ -483,6 +513,7 @@
         {attempt}
         notify={(message) => notice.show(message)}
         {refreshPlans}
+        {announceTransfer}
       />
     {:else if mode === 'calendar'}
       <Calendar
@@ -493,6 +524,7 @@
         {attempt}
         notify={(message) => notice.show(message)}
         {refreshPlans}
+        {announceTransfer}
       />
     {:else if plan}
       <div class="topbar">
@@ -571,6 +603,8 @@
                 openTask ? saveLink(openTask.id, linkId, input) : false}
               onlinkdelete={deleteLink}
               ondelete={() => openTask && deleteTask(openTask)}
+              {plans}
+              ontransfer={transferTask}
               onclose={() => (openTaskId = null)}
             />
           {/key}
@@ -622,7 +656,7 @@
   <UndoBar message={deletion.message} onundo={() => deletion.undo()} />
 {/if}
 {#if notice.message}
-  <InfoBar message={notice.message} />
+  <InfoBar message={notice.message} action={notice.action} onaction={() => notice.act()} />
 {/if}
 
 <style>

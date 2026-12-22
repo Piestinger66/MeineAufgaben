@@ -178,7 +178,7 @@ class Task(Base):
     # Stabile, weltweit eindeutige ID – für den späteren ICS-Austausch mit dem Kalender.
     uid: Mapped[str] = mapped_column(String(36), unique=True, default=new_uid)
     # plan_id doppelt zu bucket.plan_id: schnelle plan-übergreifende Abfragen. Die Services
-    # halten beide stimmig (Aufgabe wandert nur zwischen Buckets desselben Plans).
+    # halten beide stimmig (auch beim Verschieben in einen anderen Plan).
     plan_id: Mapped[int] = mapped_column(ForeignKey("plan.id", ondelete="CASCADE"), index=True)
     bucket_id: Mapped[int] = mapped_column(ForeignKey("bucket.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(String(TITLE_MAX))

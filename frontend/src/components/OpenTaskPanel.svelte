@@ -1,9 +1,10 @@
 <script lang="ts">
   // Seitenpanel für „Übersicht“ und „Kalender“: verbindet TaskPanel mit dem gemeinsamen Zustand.
   import type { OpenTasks } from '../lib/openTasks.svelte';
+  import type { PlanSummary } from '../lib/types';
   import TaskPanel from './TaskPanel.svelte';
 
-  let { store }: { store: OpenTasks } = $props();
+  let { store, plans }: { store: OpenTasks; plans: PlanSummary[] } = $props();
 
   const task = $derived(store.openTask);
   const plan = $derived(store.openPlan);
@@ -24,6 +25,8 @@
       onlinksave={async (linkId, input) => (task ? store.saveLink(task.id, linkId, input) : false)}
       onlinkdelete={store.deleteLink}
       ondelete={() => task && store.remove(task)}
+      {plans}
+      ontransfer={store.transfer}
       onclose={store.close}
     />
   {/key}

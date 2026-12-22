@@ -14,9 +14,11 @@
     plans: PlanSummary[];
     today: string;
   }
-  let { plans, today, deletion, attempt, notify, refreshPlans }: Props = $props();
+  let { plans, today, deletion, attempt, notify, refreshPlans, announceTransfer }: Props = $props();
 
-  const store = new OpenTasks(untrack(() => ({ deletion, attempt, notify, refreshPlans })));
+  const store = new OpenTasks(
+    untrack(() => ({ deletion, attempt, notify, refreshPlans, announceTransfer })),
+  );
   let searchField = $state<HTMLInputElement>();
   let quickAddRow = $state<ReturnType<typeof QuickAdd>>();
   let noDateOpen = $state(false);
@@ -114,7 +116,7 @@
       </section>
     {/each}
   </div>
-  <OpenTaskPanel {store} />
+  <OpenTaskPanel {store} {plans} />
 </div>
 
 <style>

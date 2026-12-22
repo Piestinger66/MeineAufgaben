@@ -2,6 +2,7 @@
   // Details einer Aufgabe rechts neben dem Board. Speichert selbst (Autospeichern): Texte
   // beim Verlassen des Feldes, Auswahl sofort, Datum kurz nach der letzten Änderung bzw.
   // beim Verlassen des Feldes. Esc und ✕ schließen.
+  import { tick } from 'svelte';
   import { colorCss } from '../lib/colors';
   import { L } from '../lib/labels.de';
   import { NOTES_MAX, TITLE_MAX } from '../lib/limits';
@@ -11,14 +12,18 @@
     ChecklistChanges,
     Label,
     LinkInput,
+    PlanSummary,
     Priority,
     Progress,
     Task,
     TaskChanges,
+    TransferKind,
+    TransferTarget,
   } from '../lib/types';
   import Checklist from './Checklist.svelte';
   import LinkList from './LinkList.svelte';
   import RecurrenceField from './RecurrenceField.svelte';
+  import TransferDialog from './TransferDialog.svelte';
 
   interface Props {
     task: Task;
@@ -33,13 +38,18 @@
     onlinksave: (id: number | null, input: LinkInput) => Promise<boolean>;
     onlinkdelete: (id: number) => void;
     ondelete: () => void;
+    plans: PlanSummary[];
+    ontransfer: (kind: TransferKind, target: TransferTarget) => Promise<void>;
     onclose: () => void;
   }
   let {
     task, buckets, labels, onchange, onbucket,
     onchecklistadd, onchecklistupdate, onchecklistdelete,
-    onlinkopen, onlinksave, onlinkdelete, ondelete, onclose,
+    onlinkopen, onlinksave, onlinkdelete, ondelete, onclose, plans, ontransfer,
   }: Props = $props();
+
+  let showTransfer = $state(false);
+  let transferButton = $state<HTMLButtonElement>();
 
   // Eingaben folgen der Aufgabe, bis man tippt; nach dem Speichern kommt der Server-Stand.
   let title = $derived(task.title);
@@ -91,6 +101,12 @@
     saveNotes();
     saveDates();
     onclose();
+  }
+
+  async function closeTransfer() {
+    showTransfer = false;
+    await tick(); // solange der Dialog offen ist, nimmt der Knopf keinen Fokus an
+    transferButton?.focus(); // nach dem Verschieben ist das Panel samt Knopf schon weg
   }
 
   function toggleLabel(id: number) {
@@ -215,9 +231,19 @@
   />
 
   <footer>
+    <button bind:this={transferButton} onclick={() => (showTransfer = true)}>{L.transfer}</button>
     <button class="danger" onclick={ondelete}>{L.deleteTask}</button>
   </footer>
 </aside>
+
+{#if showTransfer}
+  <TransferDialog
+    {task}
+    {plans}
+    {ontransfer}
+    onclose={closeTransfer}
+  />
+{/if}
 
 <style>
   .panel {
@@ -250,5 +276,5 @@
     font-weight: 600;
   }
   .notes textarea { resize: vertical; }
-  footer { margin-top: auto; }
+  footer { margin-top: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 </style>

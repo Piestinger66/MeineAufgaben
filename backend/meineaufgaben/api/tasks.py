@@ -12,6 +12,7 @@ from meineaufgaben.schemas import (
     TaskCreate,
     TaskOrder,
     TaskOut,
+    TaskTarget,
     TaskUpdate,
     TaskUpdateOut,
 )
@@ -65,6 +66,18 @@ def update_task(task_id: int, data: TaskUpdate, session: SessionDep) -> TaskUpda
 @router.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: int, session: SessionDep) -> None:
     task_service.delete_task(session, task_id)
+
+
+@router.post("/tasks/{task_id}/move")
+def move_task(task_id: int, data: TaskTarget, session: SessionDep) -> TaskOut:
+    """In einen anderen Plan verschieben."""
+    return TaskOut.model_validate(task_service.move_task(session, task_id, data))
+
+
+@router.post("/tasks/{task_id}/copy", status_code=201)
+def copy_task(task_id: int, data: TaskTarget, session: SessionDep) -> TaskOut:
+    """Offene Kopie in einem Plan anlegen, auch im eigenen."""
+    return TaskOut.model_validate(task_service.copy_task(session, task_id, data))
 
 
 @router.post("/tasks/{task_id}/checklist", status_code=201)

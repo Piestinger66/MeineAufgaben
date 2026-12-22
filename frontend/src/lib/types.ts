@@ -176,3 +176,11 @@ export interface AutostartState {
   available: boolean;
   enabled: boolean;
 }
+
+export type TransferKind = 'move' | 'copy';
+
+/** Ziel beim Verschieben und Kopieren; ohne Bucket nimmt der Server den ersten. */
+export interface TransferTarget {
+  plan_id: number;
+  bucket_id: number | null;
+}

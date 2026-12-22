@@ -1,7 +1,6 @@
 // Offene Aufgaben aller aktiven Pläne mit allem, was man daran ändern kann – gemeinsam für
 // „Übersicht“ und „Kalender“. Jede Ansicht hat ihr eigenes Exemplar; gelöscht wird über den
 // einen PendingDelete der App.
-import { ApiError } from './api/client';
 import * as myTasksApi from './api/myTasks';
 import * as plansApi from './api/plans';
 import * as settingsApi from './api/settings';
@@ -10,7 +9,16 @@ import { moveChanges } from './calendar';
 import { L } from './labels.de';
 import type { PendingDelete } from './pendingDelete.svelte';
 import { applyUpdate, orderWithTaskOnTop, toggleCompleted } from './tasks';
-import type { ChecklistChanges, LinkInput, PlanDetail, Task, TaskChanges } from './types';
+import { planIsGone, sendTransfer } from './transfer';
+import type {
+  ChecklistChanges,
+  LinkInput,
+  PlanDetail,
+  Task,
+  TaskChanges,
+  TransferKind,
+  TransferTarget,
+} from './types';
 import { matchesSearch } from './view';
 
 export interface OpenTasksDeps {
@@ -21,11 +29,9 @@ export interface OpenTasksDeps {
   notify: (message: string) => void;
   /** lädt die Planliste der App neu */
   refreshPlans: () => Promise<void>;
+  /** Hinweis „Nach … verschoben“ mit „Anzeigen“ */
+  announceTransfer: (kind: TransferKind, task: Task) => void;
 }
-
-/** Der gewählte Plan wurde inzwischen gelöscht oder archiviert: Die Planliste ist veraltet. */
-const planIsGone = (e: unknown): boolean =>
-  e instanceof ApiError && (e.status === 404 || e.code === 'plan_archived');
 
 export class OpenTasks {
   tasks = $state<Task[]>([]);
@@ -212,5 +218,27 @@ export class OpenTasks {
       this.tasks = this.tasks.filter((t) => t.id !== task.id);
       return this.deps.attempt(() => this.orReload(() => taskApi.deleteTask(task.id)));
     });
+  };
+
+  /** Geöffnete Aufgabe verschieben oder kopieren. Wirft Fehler – der Dialog zeigt sie an. */
+  transfer = async (kind: TransferKind, target: TransferTarget) => {
+    const source = this.openTask;
+    if (!source) return;
+    const result = await sendTransfer(kind, source.id, target, this.deps.refreshPlans);
+    if (kind === 'move') {
+      this.replace(result);
+      if (this.openTaskId === source.id) this.close();
+    } else {
+      this.tasks = [...this.tasks.filter((t) => t.id !== result.id), result];
+      this.added = [...this.added, result.id];
+      this.fresh = result.id;
+    }
+    // Im Zielplan können Bucket und Bezeichnungen neu sein: beim nächsten Öffnen frisch laden.
+    // Nicht beim Plan der offenen Aufgabe – ohne seine Details verschwände das Panel.
+    if (result.plan_id !== this.openTask?.plan_id) {
+      const { [result.plan_id]: _stale, ...rest } = this.details;
+      this.details = rest;
+    }
+    this.deps.announceTransfer(kind, result);
   };
 }

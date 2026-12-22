@@ -110,6 +110,15 @@ PDF, Office-Dokumente, Texte und Bilder, aber keine Programme. Statt Netzwerkpfa
 **Checkliste:** Eintrag eingeben, Enter. Das Kästchen hakt ab, das ✕ daneben löscht den
 Eintrag. Höchstens 20 Einträge je Aufgabe.
 
+**In einen anderen Plan verschieben oder kopieren:** **Verschieben / Kopieren …** unten in den
+Details, auch in Übersicht und Kalender. Zielplan und Bucket wählen, dann **Verschieben** oder
+**Kopieren**. Die Aufgabe steht danach oben im Bucket; **Anzeigen** im Hinweis unten öffnet sie dort.
+
+- Beim Verschieben bleibt alles erhalten, auch Fortschritt und Wiederholung.
+- Eine Kopie ist wieder offen, samt allen Einträgen der Checkliste. Termine, Wiederholung, Notizen
+  und Links übernimmt sie. Kopieren geht auch im selben Plan.
+- Bezeichnungen werden nach dem Namen zugeordnet; fehlt eine im Zielplan, wird sie dort angelegt.
+
 **Löschen:** **Aufgabe löschen** unten in den Details. Die Aufgabe verschwindet sofort, unten
 erscheint für 5 Sekunden **Rückgängig**. Danach ist sie endgültig weg. Schließt du das
 Programm vorher, wird sie trotzdem gelöscht.
