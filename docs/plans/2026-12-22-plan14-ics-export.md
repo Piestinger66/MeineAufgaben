@@ -1064,7 +1064,7 @@ export function saveFile(file: Blob, name: string): void {
   Serien nur mit dem aktuellen Termin, Datei danach löschen), `CHANGELOG.md` unter `[Unreleased]`,
   `ROADMAP.md` (Plan 14 nach „Nach 1.0“ mit ✓), `design.md` (Ergebnisse des Probeimports).
 
-- [ ] **Schritt 5: Security-Scan** der Änderungen seit `4e51641`, nach Bestätigung durch den Nutzer.
+- [x] **Schritt 5: Security-Scan** der Änderungen seit `4e51641`, nach Bestätigung durch den Nutzer.
   Der Änderungs-Scan liest nur Committetes, also vorher Commit mit Freigabe. Befunde beheben.
 
 - [ ] **Schritt 6: Release 1.8.0** – Version an allen drei Stellen, `uv lock`; in `package-lock.json` nur die
