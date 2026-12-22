@@ -6,13 +6,23 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from meineaufgaben.db.models import ChecklistItem, Label, Plan, Progress, Task, TaskLink, utcnow
+from meineaufgaben.db.models import (
+    Bucket,
+    ChecklistItem,
+    Label,
+    Plan,
+    Progress,
+    Task,
+    TaskLink,
+    utcnow,
+)
 from meineaufgaben.domain import limits
 from meineaufgaben.domain.recurrence import RecurUnit, Rule, days_to_mask, next_due
 from meineaufgaben.errors import DomainError, NotFoundError
-from meineaufgaben.schemas import TaskCreate, TaskUpdate
+from meineaufgaben.schemas import QuickTaskCreate, TaskCreate, TaskUpdate
+from meineaufgaben.services import settings as settings_service
 from meineaufgaben.services.buckets import get_bucket
-from meineaufgaben.services.plans import get_plan
+from meineaufgaben.services.plans import DEFAULT_BUCKET_NAME, get_plan
 
 
 def local_today() -> date:
@@ -64,6 +74,13 @@ def _has_room(session: Session, plan_id: int) -> bool:
     return count < limits.MAX_TASKS
 
 
+def _require_room(session: Session, plan_id: int) -> None:
+    if not _has_room(session, plan_id):
+        raise DomainError(
+            "too_many_tasks", f"Ein Plan kann höchstens {limits.MAX_TASKS} Aufgaben haben."
+        )
+
+
 def _top_of(session: Session, bucket_id: int) -> int:
     """sort_order für „ganz oben im Bucket“ (wie im Planner)."""
     first = session.scalar(select(func.min(Task.sort_order)).where(Task.bucket_id == bucket_id))
@@ -73,10 +90,7 @@ def _top_of(session: Session, bucket_id: int) -> int:
 def create_task(session: Session, bucket_id: int, data: TaskCreate) -> Task:
     """Neue Aufgabe ganz oben im Bucket (wie im Planner)."""
     bucket = get_bucket(session, bucket_id)
-    if not _has_room(session, bucket.plan_id):
-        raise DomainError(
-            "too_many_tasks", f"Ein Plan kann höchstens {limits.MAX_TASKS} Aufgaben haben."
-        )
+    _require_room(session, bucket.plan_id)
     task = Task(
         plan_id=bucket.plan_id,
         bucket=bucket,
@@ -84,6 +98,38 @@ def create_task(session: Session, bucket_id: int, data: TaskCreate) -> Task:
         sort_order=_top_of(session, bucket.id),
     )
     session.add(task)
+    session.commit()
+    return task
+
+
+def create_task_in_plan(session: Session, plan_id: int, data: QuickTaskCreate) -> Task:
+    """Schnellerfassung: ganz oben in den ersten Bucket, notfalls in einen neuen
+    „Zu erledigen“. Merkt den Plan als Vorauswahl – alles in einem Commit."""
+    plan = get_plan(session, plan_id)
+    if plan.archived:
+        raise DomainError(
+            "plan_archived", "Der Plan ist archiviert. Bitte einen anderen Plan wählen."
+        )
+    _require_room(session, plan.id)
+    bucket = session.scalar(
+        select(Bucket)
+        .where(Bucket.plan_id == plan.id)
+        .order_by(Bucket.sort_order, Bucket.id)
+        .limit(1)
+    )
+    if bucket is None:
+        bucket = Bucket(plan_id=plan.id, name=DEFAULT_BUCKET_NAME, sort_order=0)
+        session.add(bucket)
+        session.flush()
+    task = Task(
+        plan_id=plan.id,
+        bucket=bucket,
+        title=data.title,
+        due_date=data.due_date,
+        sort_order=_top_of(session, bucket.id),
+    )
+    session.add(task)
+    settings_service.remember_quick_add_plan(session, plan.id)
     session.commit()
     return task
 

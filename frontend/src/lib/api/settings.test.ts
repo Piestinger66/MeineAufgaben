@@ -25,6 +25,7 @@ describe('API für Einstellungen', () => {
       { view: 'my_tasks' },
     ],
     ['getCalendarView', () => api.getCalendarView(), 'GET', '/api/settings/calendar-view', undefined],
+    ['getQuickAddPlan', () => api.getQuickAddPlan(), 'GET', '/api/settings/quick-add-plan', undefined],
     ['getReminder', () => api.getReminder(), 'GET', '/api/settings/reminder', undefined],
     [
       'setReminder',

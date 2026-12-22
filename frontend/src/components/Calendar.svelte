@@ -19,12 +19,13 @@
     plans: PlanSummary[];
     today: string;
   }
-  let { plans, today, deletion, attempt, notify }: Props = $props();
+  let { plans, today, deletion, attempt, notify, refreshPlans }: Props = $props();
 
-  const store = new OpenTasks(untrack(() => ({ deletion, attempt, notify })));
+  const store = new OpenTasks(untrack(() => ({ deletion, attempt, notify, refreshPlans })));
   let view = $state<CalendarView | null>(null); // null = noch nicht geladen
   let anchor = $state(untrack(() => today)); // irgendein Tag im gezeigten Zeitraum
-  let pinnedId = $state<number | null>(null); // zuletzt verschoben
+  let pinnedId = $state<number | null>(null); // zuletzt verschoben oder neu angelegt
+  let addingDay = $state<string | null>(null); // Tag mit offenem Aufklappfeld
   let gridHeight = $state(0);
   let searchField = $state<HTMLInputElement>();
 
@@ -48,9 +49,20 @@
     searchField?.select();
   }
 
+  /** Taste N: Aufklappfeld am heutigen Tag */
+  export function quickAdd() {
+    if (!view || shownPlans.length === 0) return;
+    show(today);
+    addingDay = today;
+  }
+
   onMount(() => {
     attempt(async () => {
-      const [saved] = await Promise.all([settingsApi.getCalendarView(), store.reload()]);
+      const [saved] = await Promise.all([
+        settingsApi.getCalendarView(),
+        store.reload(),
+        store.loadPreferred(),
+      ]);
       view = saved;
     });
   });
@@ -67,12 +79,20 @@
   function show(day: string, nextMode: CalendarMode = mode) {
     anchor = day;
     pinnedId = null;
+    addingDay = null;
+    store.fresh = null; // sonst leuchtete sie beim Zurückblättern erneut auf
     if (nextMode !== mode) changeView({ mode: nextMode });
   }
 
   function move(taskId: number, day: string) {
     pinnedId = taskId;
     store.moveToDay(taskId, day);
+  }
+
+  async function create(planId: number, title: string, day: string) {
+    const created = await store.create(planId, title, day);
+    if (created) pinnedId = store.fresh; // auf einem vollen Tag nicht hinter „+n mehr“
+    return created;
   }
 
   function onsearchkey(e: KeyboardEvent) {
@@ -151,7 +171,7 @@
         style:--rows="repeat({weeks.length}, minmax({MIN_WEEK_PX}px, 1fr))"
         class:week={mode === 'week'}
       >
-        {#each weeks.flat() as day (day)}
+        {#each weeks.flat() as day, index (day)}
           <CalendarDay
             {day}
             tasks={days.get(day) ?? []}
@@ -161,6 +181,17 @@
             {today}
             outside={mode === 'month' && day.slice(0, 7) !== anchor.slice(0, 7)}
             openTaskId={store.openTaskId}
+            freshId={store.fresh}
+            quickPlans={shownPlans}
+            preferred={store.preferredPlanId}
+            adding={day === addingDay}
+            addAbove={weeks.length > 1 && index >= (weeks.length - 1) * 7}
+            addLeft={index % 7 > 3}
+            onadd={() => (addingDay = day)}
+            oncloseadd={() => {
+              if (addingDay === day) addingDay = null;
+            }}
+            oncreate={(planId, title) => create(planId, title, day)}
             onmove={(taskId) => move(taskId, day)}
             ontoggle={store.toggle}
             onopen={store.open}

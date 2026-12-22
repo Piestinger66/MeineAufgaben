@@ -488,3 +488,111 @@ Stand: 2026-12-21 · abgestimmt im Brainstorming
   nach der Anmeldung anderen Programmen nicht den Fokus nimmt.
 - Handtest 2026-12-21 bestanden: Autostart, Benachrichtigung und Klick, X mit Hinweis,
   Beenden, Doppelklick, Herunterfahren, Neustart des Explorers.
+
+## Erweiterung: Schnellerfassung (Plan 12)
+
+Stand: 2026-12-22 · abgestimmt im Brainstorming
+
+**Zweck:** Eine Aufgabe dort anlegen, wo man gerade schaut – in der Übersicht oder am Kalendertag –,
+ohne erst in den Plan zu wechseln.
+
+### Oberfläche und Verhalten
+
+- **Übersicht:** feste Eingabezeile über den Gruppen:
+  `+ Neue Aufgabe…` · Planwahl `● Haushalt ▾` · Datumsfeld (leer) mit Knöpfen **Heute** und
+  **Morgen**. Enter legt an; der Titel leert sich, Plan und Datum bleiben für die nächste stehen.
+  Esc leert die Zeile. Taste `N` springt in die Zeile (bisher ohne Wirkung).
+- Die neue Aufgabe erscheint in ihrer Gruppe und leuchtet kurz auf; landet sie in „Ohne Datum“,
+  klappt die Gruppe auf. Passt sie nicht zur laufenden Suche, bleibt sie trotzdem sichtbar, bis
+  man die Ansicht verlässt (wie Abgehaktes).
+- **Kalender:** an jedem Tag ein „+“ neben der Tageszahl, sichtbar beim Überfahren und bei
+  Tastaturfokus. Klick öffnet am Tag ein kleines Aufklappfeld mit Titel und Planwahl; Fälligkeit
+  ist dieser Tag. Enter legt an und lässt das Feld für die nächste offen; Esc oder Klick daneben
+  schließt. `N` öffnet das Feld am heutigen Tag (springt nötigenfalls zu heute).
+- **Planwahl:** nur aktive Pläne, im Kalender nur eingeblendete (sonst wäre die neue Aufgabe
+  sofort unsichtbar). Vorausgewählt ist der Plan, in den zuletzt schnell erfasst wurde; ist er
+  archiviert, gelöscht oder ausgeblendet, der zuletzt geöffnete Plan, sonst der erste aktive.
+  Ohne aktiven (bzw. eingeblendeten) Plan: Zeile gesperrt mit Hinweis „Zuerst einen Plan
+  anlegen“, im Kalender kein „+“.
+- **Ziel im Plan:** immer ganz oben im ersten Bucket (wie Taste `N` im Board). Hat der Plan keinen
+  Bucket mehr, wird „Zu erledigen“ angelegt.
+- **Nicht im Umfang:** Bucket, Priorität, Bezeichnungen oder Wiederholung beim Erfassen; Datum aus
+  dem Titel lesen („morgen …“); Anlegen durch Ziehen im Kalender; globale Schnellerfassung über
+  den Infobereich.
+
+### Architektur
+
+- **Backend:** `services/tasks.create_task_in_plan(session, plan_id, data)` – Plan prüfen
+  (unbekannt → 404, archiviert → `DomainError("plan_archived")` = 422), Aufgabengrenze wie
+  `create_task`, erster Bucket nach `sort_order` bzw. neuer Bucket „Zu erledigen“, Aufgabe ganz
+  oben mit `due_date`, Plan als `quick_add_plan_id` merken – alles in einem Commit.
+  Endpunkt `POST /api/plans/{plan_id}/tasks` mit `QuickTaskCreate` (`title: Title`,
+  `due_date: date | None = None`), Antwort `TaskOut` (201).
+- **Einstellung** `quick_add_plan_id` in `app_setting` (nur beim Anlegen geschrieben).
+  `GET /api/settings/quick-add-plan` liefert `{plan_id}` – schon aufgelöst: gemerkter Plan, falls
+  vorhanden und aktiv, sonst `current_plan_id` (falls aktiv), sonst erster aktiver Plan nach
+  `sort_order`, sonst `null`. Kein PUT. Keine Migration.
+- **Frontend:**
+  - `lib/quickAdd.ts` (rein, vitest): `pickPlan(candidates, preferred)` – Vorauswahl unter den
+    angebotenen Plänen (im Kalender ohne ausgeblendete).
+  - `lib/api/tasks.ts`: `createTaskInPlan(planId, title, dueDate)`; `lib/api/settings.ts`:
+    `getQuickAddPlan()`.
+  - `OpenTasks.create(planId, title, due)`: anlegen, in `tasks` einfügen, ID in `added` merken
+    (Suche ignoriert sie, kurzes Aufleuchten über `fresh`), gemerkte Vorauswahl auf den Plan setzen.
+  - `components/PlanSelect.svelte` (Auswahl mit Farbpunkt), `components/QuickAdd.svelte`
+    (Zeile der Übersicht), `components/CalendarQuickAdd.svelte` (Aufklappfeld am Tag).
+  - `MyTasks.svelte`: Zeile einbauen, `<details>` von „Ohne Datum“ gesteuert öffnen.
+    `CalendarDay.svelte`: „+“ und Aufklappfeld. `App.svelte`: Taste `N` an Übersicht und Kalender
+    weiterreichen.
+
+### Fehlerbehandlung
+
+- Fehler (Grenze erreicht, Plan archiviert, Server weg) erscheinen in der Hinweisleiste; der Titel
+  bleibt im Feld, damit nichts verloren geht.
+- 404 (Plan inzwischen gelöscht, z. B. nach Wiederherstellen): Hinweis, Planliste neu laden,
+  Vorauswahl neu bestimmen.
+- Leerer Titel: Enter tut nichts (wie im Board).
+
+### Sicherheit
+
+Nach `~/.claude/memory/domain/sicheres-programmieren.md`:
+
+- **Lokale API:** Der neue POST-Endpunkt und der GET der Einstellung liegen hinter Sitzungs-,
+  Header- (`X-MeineAufgaben: 1`) und Origin-Prüfung – je ein Test ohne Header/mit fremdem Origin.
+- **Eingaben:** `plan_id` als `int` im Pfad, `title` über den vorhandenen Typ `Title`
+  (Länge begrenzt, getrimmt), `due_date` strenges `date` (sonst 422), unbekannte Felder abgelehnt
+  (`Input`-Basis). Keine Regex, kein Parser für Fremdeingaben.
+- **SQL:** nur ORM; Einstellungsschlüssel fest in `KNOWN_KEYS`.
+- **Gemerkter Wert:** `quick_add_plan_id` wird beim Lesen geprüft (nur echtes `int`, kein `bool`;
+  Plan muss existieren und aktiv sein) – ein kaputter oder veralteter Wert führt nur zum Rückfall.
+- **Ressourcen:** Aufgabengrenze je Plan (`MAX_TASKS`) gilt auch hier; ein Bucket wird nur
+  angelegt, wenn keiner da ist.
+- **XSS:** Titel und Plannamen nur als Text, kein `{@html}`, CSP unverändert.
+- Keine Dateien, Shell-Aufrufe, Importe oder neuen Pakete.
+- Security-Scan der Änderungen vor dem Release (Start nach Bestätigung).
+
+### Tests
+
+- pytest: Anlegen mit/ohne Datum (oben im ersten Bucket), Plan ohne Bucket, archivierter Plan
+  (422), unbekannter Plan (404), Aufgabengrenze, 422 bei leerem/zu langem Titel, falschem Datum
+  und unbekanntem Feld, Schutzprüfungen; Vorauswahl (gemerkt, archiviert, gelöscht, kaputter
+  Wert, Rückfall auf aktuellen/ersten Plan, keine Pläne).
+- vitest: `pickPlan`; `OpenTasks.create` (eingefügt, trotz Suche sichtbar, Fehler lässt Liste
+  unverändert).
+- svelte-check, ruff, build; Browserabnahme im Testordner (Übersicht und Kalender, Monat/Woche,
+  Tastatur, hell/dunkel); Handtest im Programmfenster durch den Nutzer.
+- Doku: `anleitung.md`, ROADMAP (Plan 12), CHANGELOG „Unreleased“.
+
+### Umsetzung: Ergänzungen zum Entwurf
+
+- **Titel:** leert sich sofort beim Enter, nicht erst nach der Antwort – sonst ging schon
+  weitergetippter Text verloren. Bei einem Fehler kommt er zurück (`restoredTitle`).
+- **Datum:** Heute und Morgen sind Umschalter. Ein halb getipptes Datum wird gemeldet, statt die
+  Aufgabe still ohne Datum anzulegen.
+- **Aufklappfeld:** liegt neben dem Tag, damit die neue Aufgabe zu sehen ist; in der letzten Zeile
+  nach oben, rechts nach links. Es schließt auch, wenn der Fokus es mit Tab verlässt.
+- **Voller Monatstag:** Die neue Aufgabe wird angeheftet und verschwindet nicht hinter „+n mehr“.
+  In der Übersicht wird sie in den Blick gescrollt.
+- **Neu laden von Plänen und Vorauswahl:** bei 404 und auch bei `plan_archived`.
+- **Vorauswahl:** wird beim Löschen des Plans vergessen, damit eine neu vergebene ID nicht den
+  falschen Plan vorauswählt.

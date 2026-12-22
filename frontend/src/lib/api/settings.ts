@@ -25,6 +25,9 @@ export const getCalendarView = (): Promise<CalendarView> =>
   request('GET', '/settings/calendar-view');
 export const setCalendarView = (view: CalendarView): Promise<CalendarView> =>
   request('PUT', '/settings/calendar-view', view);
+/** Vorauswahl der Schnellerfassung; gemerkt wird sie beim Anlegen (createTaskInPlan). */
+export const getQuickAddPlan = (): Promise<{ plan_id: number | null }> =>
+  request('GET', '/settings/quick-add-plan');
 export const getReminder = (): Promise<ReminderSetting> => request('GET', '/settings/reminder');
 export const setReminder = (value: ReminderSetting): Promise<ReminderSetting> =>
   request('PUT', '/settings/reminder', value);

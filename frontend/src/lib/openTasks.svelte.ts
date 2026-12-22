@@ -1,8 +1,10 @@
 // Offene Aufgaben aller aktiven Pläne mit allem, was man daran ändern kann – gemeinsam für
 // „Übersicht“ und „Kalender“. Jede Ansicht hat ihr eigenes Exemplar; gelöscht wird über den
 // einen PendingDelete der App.
+import { ApiError } from './api/client';
 import * as myTasksApi from './api/myTasks';
 import * as plansApi from './api/plans';
+import * as settingsApi from './api/settings';
 import * as taskApi from './api/tasks';
 import { moveChanges } from './calendar';
 import { L } from './labels.de';
@@ -17,7 +19,13 @@ export interface OpenTasksDeps {
   attempt: (action: () => Promise<void>) => Promise<void>;
   /** kurze Meldung der App (z. B. „Nächste Aufgabe am … angelegt“) */
   notify: (message: string) => void;
+  /** lädt die Planliste der App neu */
+  refreshPlans: () => Promise<void>;
 }
+
+/** Der gewählte Plan wurde inzwischen gelöscht oder archiviert: Die Planliste ist veraltet. */
+const planIsGone = (e: unknown): boolean =>
+  e instanceof ApiError && (e.status === 404 || e.code === 'plan_archived');
 
 export class OpenTasks {
   tasks = $state<Task[]>([]);
@@ -26,6 +34,12 @@ export class OpenTasks {
   /** hier abgehakt – bleiben bis zum Verlassen der Ansicht stehen */
   keep = $state<number[]>([]);
   openTaskId = $state<number | null>(null);
+  /** hier neu angelegt – erscheinen auch bei laufender Suche, bis man die Ansicht verlässt */
+  added = $state<number[]>([]);
+  /** zuletzt angelegte Aufgabe – leuchtet kurz auf */
+  fresh = $state<number | null>(null);
+  /** Vorauswahl der Planwahl (den Rückfall löst der Server auf) */
+  preferredPlanId = $state<number | null>(null);
   /** Fälligkeit beim Öffnen des Panels (die Übersicht gruppiert danach) */
   frozen = $state<{ id: number; due: string | null } | null>(null);
   /** zählt hoch, wenn eine Änderung scheitert: Panel neu aufbauen */
@@ -40,7 +54,9 @@ export class OpenTasks {
 
   get visible(): Task[] {
     const hidden = this.deps.deletion.hiddenId;
-    return this.tasks.filter((t) => t.id !== hidden && matchesSearch(t, this.query));
+    return this.tasks.filter(
+      (t) => t.id !== hidden && (this.added.includes(t.id) || matchesSearch(t, this.query)),
+    );
   }
   get openTask(): Task | null {
     return this.tasks.find((t) => t.id === this.openTaskId) ?? null;
@@ -52,6 +68,33 @@ export class OpenTasks {
   reload = async () => {
     this.tasks = await myTasksApi.listMyTasks();
     this.loaded = true;
+  };
+
+  loadPreferred = async () => {
+    this.preferredPlanId = (await settingsApi.getQuickAddPlan()).plan_id;
+  };
+
+  /** Schnellerfassung. true, wenn angelegt – sonst behält das Eingabefeld den Titel. */
+  create = async (planId: number, title: string, due: string | null) => {
+    let created = false;
+    await this.deps.attempt(async () => {
+      let task: Task;
+      try {
+        task = await taskApi.createTaskInPlan(planId, title, due);
+      } catch (e) {
+        if (planIsGone(e)) {
+          await Promise.all([this.deps.refreshPlans(), this.loadPreferred()]).catch(() => {});
+        }
+        throw e;
+      }
+      // Ein Neuladen während der Anfrage kann die Aufgabe schon gebracht haben.
+      this.tasks = [...this.tasks.filter((t) => t.id !== task.id), task];
+      this.added = [...this.added, task.id];
+      this.fresh = task.id;
+      this.preferredPlanId = planId;
+      created = true;
+    });
+    return created;
   };
 
   /** Bei Fehler: Server-Stand neu laden, Panel zurücksetzen, Fehler weiterreichen. */

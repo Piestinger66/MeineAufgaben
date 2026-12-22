@@ -6,6 +6,12 @@ export const listTasks = (planId: number): Promise<Task[]> =>
   request('GET', `/plans/${planId}/tasks`);
 export const createTask = (bucketId: number, title: string): Promise<Task> =>
   request('POST', `/buckets/${bucketId}/tasks`, { title });
+/** Schnellerfassung: erster Bucket des Plans, ganz oben; merkt den Plan als Vorauswahl. */
+export const createTaskInPlan = (
+  planId: number,
+  title: string,
+  dueDate: string | null,
+): Promise<Task> => request('POST', `/plans/${planId}/tasks`, { title, due_date: dueDate });
 export const updateTask = (id: number, changes: TaskChanges): Promise<TaskUpdateResult> =>
   request('PATCH', `/tasks/${id}`, changes);
 /** keepalive: Das verzögerte Löschen (Rückgängig) wird oft erst beim Schließen abgeschickt. */

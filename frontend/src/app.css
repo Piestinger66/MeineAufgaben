@@ -13,6 +13,7 @@
   --accent: light-dark(#2563eb, #6b9bff);
   --danger: light-dark(#b3261e, #ff8a80);
   --warning: light-dark(#9a6700, #f2c14e);
+  --accent-soft: light-dark(#cfdeff, #2f4470);
   --focus: light-dark(#1d4ed8, #9db8ff);
   font-family: system-ui, 'Segoe UI', sans-serif;
   color: var(--text);
@@ -84,6 +85,15 @@ dialog {
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.35); }
 .actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+
+/* Gerade per Schnellerfassung angelegt: leuchtet einmal auf und geht in die eigene Fläche über. */
+@keyframes fresh-glow {
+  from { background: var(--accent-soft); }
+}
+.fresh { animation: fresh-glow 1.5s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .fresh { animation: none; outline: 2px solid var(--accent-soft); outline-offset: -2px; }
+}
 
 /* Nur für Bildschirmleser sichtbar (z. B. ausgeschriebene Fälligkeit auf der Karte). */
 .sr-only {

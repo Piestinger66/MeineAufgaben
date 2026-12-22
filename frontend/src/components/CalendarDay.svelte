@@ -1,10 +1,13 @@
 <script lang="ts">
   // Ein Tag im Kalender: Ablagefläche für Aufgaben, im Monat mit „+n mehr“.
+  // „+“ und Aufklappfeld liegen außerhalb der Ablagefläche – sonst hielte svelte-dnd-action sie
+  // für Ziehobjekte.
   import { dndzone, SOURCES, TRIGGERS, type DndEvent, type Item } from 'svelte-dnd-action';
   import { dayLabel, splitDay } from '../lib/calendar';
   import { trackKeyboardDrag } from '../lib/dnd';
   import { L } from '../lib/labels.de';
   import type { PlanSummary, Task } from '../lib/types';
+  import CalendarQuickAdd from './CalendarQuickAdd.svelte';
   import TaskChip from './TaskChip.svelte';
 
   interface Props {
@@ -18,21 +21,42 @@
     /** gehört zum Nachbarmonat */
     outside: boolean;
     openTaskId: number | null;
+    /** gerade per Schnellerfassung angelegt */
+    freshId: number | null;
+    /** Pläne für die Schnellerfassung; ohne Pläne kein „+“ */
+    quickPlans: PlanSummary[];
+    preferred: number | null;
+    /** Aufklappfeld offen */
+    adding: boolean;
+    addAbove: boolean;
+    addLeft: boolean;
+    onadd: () => void;
+    oncloseadd: () => void;
+    oncreate: (planId: number, title: string) => Promise<boolean>;
     onmove: (taskId: number) => void;
     ontoggle: (task: Task) => void;
     onopen: (task: Task) => void;
     onmore: () => void;
   }
   let {
-    day, tasks, limit, pinnedId, planById, today, outside, openTaskId,
+    day, tasks, limit, pinnedId, planById, today, outside, openTaskId, freshId,
+    quickPlans, preferred, adding, addAbove, addLeft, onadd, oncloseadd, oncreate,
     onmove, ontoggle, onopen, onmore,
   }: Props = $props();
+
+  let head = $state<HTMLElement>();
+  let addButton = $state<HTMLButtonElement>();
 
   const split = $derived(splitDay(tasks, limit, pinnedId));
   // Während des Ziehens führt svelte-dnd-action die Liste; jede Änderung der Aufgaben
   // überschreibt sie wieder (beschreibbares $derived, wie in BucketColumn).
   let items = $derived(split.shown);
   const wrap = $derived(limit === Infinity);
+
+  function closeAdd(refocus: boolean) {
+    if (refocus) addButton?.focus();
+    oncloseadd();
+  }
 
   function consider(e: CustomEvent<DndEvent<Item>>) {
     const { info } = e.detail;
@@ -55,7 +79,32 @@
 </script>
 
 <div class="day" class:outside class:today={day === today}>
-  <span class="number" aria-hidden="true">{Number(day.slice(8))}</span>
+  <div class="head" bind:this={head}>
+    {#if quickPlans.length}
+      <button
+        bind:this={addButton}
+        class="add"
+        class:shown={adding}
+        aria-label={L.quickAddDay(dayLabel(day))}
+        title={L.quickAddDay(dayLabel(day))}
+        aria-expanded={adding}
+        onclick={() => (adding ? closeAdd(true) : onadd())}><span aria-hidden="true">+</span></button
+      >
+    {/if}
+    <span class="number" aria-hidden="true">{Number(day.slice(8))}</span>
+    {#if adding && quickPlans.length}
+      <CalendarQuickAdd
+        label={L.quickAddDay(dayLabel(day))}
+        plans={quickPlans}
+        {preferred}
+        anchor={head}
+        above={addAbove}
+        toLeft={addLeft}
+        {oncreate}
+        onclose={closeAdd}
+      />
+    {/if}
+  </div>
   <div
     class="tasks"
     class:wrap
@@ -78,6 +127,7 @@
           plan={planById.get(task.plan_id)}
           {today}
           open={task.id === openTaskId}
+          fresh={task.id === freshId}
           {wrap}
           ontoggle={() => ontoggle(task)}
           onopen={() => onopen(task)}
@@ -102,9 +152,27 @@
     border-right: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
   }
+  .head { position: relative; flex: none; display: flex; justify-content: flex-end; }
+  /* Unsichtbar statt entfernt: bleibt per Tab erreichbar und erscheint bei Fokus. */
+  .add {
+    width: 22px;
+    height: 22px;
+    margin-right: auto;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: var(--accent);
+    line-height: 1;
+    opacity: 0;
+  }
+  .day:hover .add,
+  .day:focus-within .add,
+  .add.shown { opacity: 1; }
+  .add:hover { background: var(--hover); }
+  .add:focus-visible { outline-offset: -2px; }
   .number {
     flex: none;
-    align-self: flex-end;
     min-width: 22px;
     height: 22px;
     margin-bottom: 2px;

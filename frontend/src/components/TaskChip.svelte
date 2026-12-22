@@ -11,17 +11,20 @@
     plan: PlanSummary | undefined;
     today: string;
     open: boolean;
+    /** gerade per Schnellerfassung angelegt */
+    fresh: boolean;
     /** Woche: Titel darf umbrechen. */
     wrap: boolean;
     ontoggle: () => void;
     onopen: () => void;
   }
-  let { task, plan, today, open, wrap, ontoggle, onopen }: Props = $props();
+  let { task, plan, today, open, fresh, wrap, ontoggle, onopen }: Props = $props();
 
   let chip = $state<HTMLElement>();
   // Das Panel nimmt dem Kalender Platz weg: die geöffnete Aufgabe im Blick behalten.
+  // Eine neu angelegte ebenso, sonst leuchtet sie ungesehen auf.
   $effect(() => {
-    if (open) chip?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (open || fresh) chip?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 
   const done = $derived(task.progress === 'completed');
@@ -46,6 +49,7 @@
   class="chip"
   class:done
   class:open
+  class:fresh
   class:wrap
   class:overdue
   style:--plan={plan ? colorCss(plan.color) : 'var(--border)'}

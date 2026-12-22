@@ -198,6 +198,13 @@ class TaskCreate(Input):
     title: Title
 
 
+class QuickTaskCreate(Input):
+    """Schnellerfassung in Übersicht und Kalender: Plan statt Bucket, Fälligkeit optional."""
+
+    title: Title
+    due_date: date | None = None
+
+
 RecurUnitName = Literal["day", "week", "month", "year"]
 Weekday = Annotated[int, Field(ge=0, le=6)]
 
@@ -296,6 +303,12 @@ class PlanSummary(Output):
 class PlanDetail(PlanSummary):
     buckets: list[BucketOut]
     labels: list[LabelOut]
+
+
+class QuickAddPlan(Output):
+    """Vorauswahl der Schnellerfassung, schon aufgelöst; None = kein aktiver Plan."""
+
+    plan_id: int | None
 
 
 class ChecklistItemOut(Output):

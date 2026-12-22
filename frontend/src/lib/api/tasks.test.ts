@@ -8,6 +8,20 @@ describe('API für Aufgaben', () => {
     ['listTasks', () => api.listTasks(3), 'GET', '/api/plans/3/tasks', undefined],
     ['createTask', () => api.createTask(5, 'A'), 'POST', '/api/buckets/5/tasks', { title: 'A' }],
     [
+      'createTaskInPlan',
+      () => api.createTaskInPlan(3, 'A', '2026-12-23'),
+      'POST',
+      '/api/plans/3/tasks',
+      { title: 'A', due_date: '2026-12-23' },
+    ],
+    [
+      'createTaskInPlan ohne Datum',
+      () => api.createTaskInPlan(3, 'A', null),
+      'POST',
+      '/api/plans/3/tasks',
+      { title: 'A', due_date: null },
+    ],
+    [
       'updateTask',
       () => api.updateTask(7, { due_date: null }),
       'PATCH',

@@ -12,10 +12,18 @@
     plan: PlanSummary | undefined;
     today: string;
     open: boolean;
+    /** gerade per Schnellerfassung angelegt */
+    fresh: boolean;
     ontoggle: () => void;
     onopen: () => void;
   }
-  let { task, plan, today, open, ontoggle, onopen }: Props = $props();
+  let { task, plan, today, open, fresh, ontoggle, onopen }: Props = $props();
+
+  let row = $state<HTMLElement>();
+  // Neu angelegt: in den Blick holen, sonst leuchtet sie ungesehen auf.
+  $effect(() => {
+    if (fresh) row?.scrollIntoView({ block: 'nearest' });
+  });
 
   const done = $derived(task.progress === 'completed');
   const due = $derived(dueState(task, today));
@@ -33,7 +41,7 @@
   const important = $derived(task.priority === 'urgent' || task.priority === 'important');
 </script>
 
-<li class="row" class:done class:open>
+<li bind:this={row} class="row" class:done class:open class:fresh>
   <button
     class="check"
     aria-pressed={done}

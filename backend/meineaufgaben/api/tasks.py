@@ -8,6 +8,7 @@ from meineaufgaben.schemas import (
     ChecklistUpdate,
     LinkCreate,
     LinkUpdate,
+    QuickTaskCreate,
     TaskCreate,
     TaskOrder,
     TaskOut,
@@ -24,6 +25,12 @@ router = APIRouter(prefix="/api", tags=["Aufgaben"])
 @router.get("/plans/{plan_id}/tasks")
 def list_tasks(plan_id: int, session: SessionDep) -> list[TaskOut]:
     return [TaskOut.model_validate(task) for task in task_service.list_tasks(session, plan_id)]
+
+
+@router.post("/plans/{plan_id}/tasks", status_code=201)
+def create_task_in_plan(plan_id: int, data: QuickTaskCreate, session: SessionDep) -> TaskOut:
+    """Schnellerfassung aus Übersicht und Kalender: erster Bucket, ganz oben."""
+    return TaskOut.model_validate(task_service.create_task_in_plan(session, plan_id, data))
 
 
 @router.get("/my-tasks")

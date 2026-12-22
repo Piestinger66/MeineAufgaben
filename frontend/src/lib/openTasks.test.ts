@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from './api/client';
 import * as myTasksApi from './api/myTasks';
+import * as settingsApi from './api/settings';
 import * as taskApi from './api/tasks';
 import { OpenTasks } from './openTasks.svelte';
 import { PendingDelete } from './pendingDelete.svelte';
@@ -7,6 +9,7 @@ import type { Task, TaskUpdateResult } from './types';
 
 vi.mock('./api/myTasks');
 vi.mock('./api/plans');
+vi.mock('./api/settings');
 vi.mock('./api/tasks');
 
 function task(fields: Partial<Task> = {}): Task {
@@ -25,6 +28,7 @@ const answer = (fields: Partial<TaskUpdateResult> = {}): TaskUpdateResult => ({
 
 describe('OpenTasks', () => {
   const notify = vi.fn();
+  const refreshPlans = vi.fn();
   let errors: unknown[];
   let store: OpenTasks;
 
@@ -35,6 +39,7 @@ describe('OpenTasks', () => {
       deletion: new PendingDelete(5000),
       attempt: (action) => action().catch((e) => void errors.push(e)),
       notify,
+      refreshPlans,
     });
     vi.mocked(myTasksApi.listMyTasks).mockResolvedValue([task(), task({ id: 2, title: 'Müll' })]);
     await store.reload();
@@ -80,5 +85,51 @@ describe('OpenTasks', () => {
     store.remove(store.tasks[0]);
     expect(store.visible.map((t) => t.id)).toEqual([2]);
     vi.useRealTimers();
+  });
+
+  describe('Schnellerfassung', () => {
+    it('legt an, fügt ein, merkt den Plan und zeigt die Aufgabe trotz Suche', async () => {
+      vi.mocked(taskApi.createTaskInPlan).mockResolvedValue(
+        task({ id: 7, title: 'Zahnarzt', plan_id: 3, due_date: null }),
+      );
+      store.query = 'Müll';
+      expect(await store.create(3, 'Zahnarzt', null)).toBe(true);
+      expect(taskApi.createTaskInPlan).toHaveBeenCalledExactlyOnceWith(3, 'Zahnarzt', null);
+      expect(store.visible.map((t) => t.id)).toEqual([2, 7]);
+      expect(store.fresh).toBe(7);
+      expect(store.preferredPlanId).toBe(3);
+    });
+
+    it('zeigt die Aufgabe nur einmal, wenn ein Neuladen sie schon gebracht hat', async () => {
+      vi.mocked(taskApi.createTaskInPlan).mockResolvedValue(task({ id: 2, title: 'Müll' }));
+      await store.create(1, 'Müll', null);
+      expect(store.tasks.map((t) => t.id)).toEqual([1, 2]);
+    });
+
+    it('lässt bei Fehler alles, wie es war', async () => {
+      vi.mocked(taskApi.createTaskInPlan).mockRejectedValue(new Error('voll'));
+      expect(await store.create(3, 'Zahnarzt', null)).toBe(false);
+      expect(store.tasks).toHaveLength(2);
+      expect(errors).toHaveLength(1);
+      expect(refreshPlans).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['gelöscht', new ApiError(404, 'not_found', 'weg')],
+      ['archiviert', new ApiError(422, 'plan_archived', 'archiviert')],
+    ])('lädt Pläne und Vorauswahl neu, wenn der Plan %s ist', async (_name, error) => {
+      vi.mocked(taskApi.createTaskInPlan).mockRejectedValue(error);
+      vi.mocked(settingsApi.getQuickAddPlan).mockResolvedValue({ plan_id: 5 });
+      expect(await store.create(3, 'Zahnarzt', null)).toBe(false);
+      expect(refreshPlans).toHaveBeenCalledOnce();
+      expect(store.preferredPlanId).toBe(5);
+      expect(errors).toEqual([error]);
+    });
+
+    it('lädt die Vorauswahl', async () => {
+      vi.mocked(settingsApi.getQuickAddPlan).mockResolvedValue({ plan_id: 5 });
+      await store.loadPreferred();
+      expect(store.preferredPlanId).toBe(5);
+    });
   });
 });

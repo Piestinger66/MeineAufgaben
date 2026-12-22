@@ -207,7 +207,13 @@ die Aufgabe gehört (Farbpunkt und Name).
 - **Löschen** funktioniert wie im Plan, mit einigen Sekunden **Rückgängig**.
 - **Suchen** wie im Plan (Taste **/**), **Esc** leert das Suchfeld. Filter gibt es hier nicht – die
   Gruppen ersetzen den Fälligkeitsfilter.
-- **Neue Aufgaben** legst du im Plan an, denn nur dort ist klar, in welchen Bucket sie gehört.
+- **Schnell erfassen:** In der Zeile **Neue Aufgabe…** über den Gruppen (Taste **N**) Titel
+  eingeben, Plan wählen, Enter. Eine Fälligkeit ist freiwillig: Datum eintragen oder **Heute**
+  bzw. **Morgen** anklicken, ein zweiter Klick nimmt sie wieder weg. Plan und Datum bleiben für
+  die nächste Aufgabe stehen, **Esc** leert Titel und Datum. Die neue Aufgabe leuchtet kurz auf
+  und liegt im Plan ganz oben im ersten Bucket. Passt sie nicht zur Suche, bleibt sie trotzdem
+  sichtbar, bis du die Ansicht verlässt. Vorausgewählt ist der Plan, in dem du zuletzt so eine
+  Aufgabe angelegt hast.
 
 War die Übersicht zuletzt offen, startet Meine Aufgaben beim nächsten Mal wieder damit.
 
@@ -227,12 +233,17 @@ des Plans, Überfälliges ist rot. Mit der Maus darauf erscheinen Titel und Plan
 - **Mit der Tastatur ziehen:** Mit Tab zur Aufgabe gehen (nicht zu Kreis oder Titel),
   **Leertaste** nimmt sie auf, **Tab** bzw. **Umschalt+Tab** bringt sie zum nächsten bzw. vorigen
   Tag, **Leertaste** oder **Esc** legt sie ab.
+- **Schnell erfassen:** Fährst du mit der Maus über einen Tag (oder gehst mit Tab dorthin),
+  erscheint links oben ein **+**. Es öffnet ein kleines Feld: Titel eingeben, Plan wählen, Enter –
+  die Aufgabe ist an diesem Tag fällig. Das Feld bleibt für die nächste offen; **Esc** oder ein
+  Klick daneben schließt es. Taste **N** öffnet es am heutigen Tag. Zur Wahl stehen nur
+  eingeblendete Pläne.
 - **Pläne:** Hier blendest du einzelne Pläne aus. Der Knopf zeigt dann etwa „Pläne (2 von 3)“.
 - **Abhaken, Details, Löschen und Suchen** funktionieren wie in der Übersicht. Gesucht wird nur im
   gezeigten Zeitraum.
 
 Von wiederkehrenden Aufgaben siehst du nur den aktuellen Termin, der nächste erscheint nach dem
-Abhaken. Neue Aufgaben legst du im Plan an.
+Abhaken.
 
 Ansicht (Monat oder Woche) und ausgeblendete Pläne merkt sich das Programm. Der Kalender öffnet
 immer beim heutigen Tag. In schmalen Fenstern und neben den Details lässt er sich waagrecht
@@ -240,8 +251,8 @@ verschieben.
 
 ## Tastenkürzel
 
-- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle); in Übersicht
-  und Kalender ohne Wirkung
+- **N** – neue Aufgabe (Board: im ersten Bucket, Liste: über der Tabelle, Übersicht: in der
+  Eingabezeile, Kalender: am heutigen Tag)
 - **/** – in die Suche springen (auch in Übersicht und Kalender)
 
 Beides wirkt nicht, während du in ein Feld tippst.

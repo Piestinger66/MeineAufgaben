@@ -72,7 +72,7 @@
   let query = $state('');
   // Trotz Filter sichtbar: neu angelegte Aufgaben, bis Filter oder Suche sich ändern.
   let keep = $state<number[]>([]);
-  // Taste N: zählt hoch, die erste Spalte bzw. die Liste öffnet dann „Aufgabe hinzufügen“.
+  // Taste N im Plan: zählt hoch, die erste Spalte bzw. die Liste öffnet dann „Aufgabe hinzufügen“.
   let addRequest = $state(0);
   let toolbar = $state<ReturnType<typeof Toolbar>>();
 
@@ -410,9 +410,9 @@
     const shortcut = shortcutFor(e, document.querySelector('dialog[open]') !== null);
     if (!shortcut) return;
     if (mode !== 'plan') {
-      if (shortcut !== 'search') return; // N: neue Aufgaben nur im Plan
       e.preventDefault();
-      overall?.focusSearch();
+      if (shortcut === 'search') overall?.focusSearch();
+      else overall?.quickAdd();
       return;
     }
     if (!plan) return;
@@ -482,6 +482,7 @@
         {deletion}
         {attempt}
         notify={(message) => notice.show(message)}
+        {refreshPlans}
       />
     {:else if mode === 'calendar'}
       <Calendar
@@ -491,6 +492,7 @@
         {deletion}
         {attempt}
         notify={(message) => notice.show(message)}
+        {refreshPlans}
       />
     {:else if plan}
       <div class="topbar">

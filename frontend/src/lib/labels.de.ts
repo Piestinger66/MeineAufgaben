@@ -38,6 +38,14 @@ export const L = {
   noOpenTasks: 'Keine offenen Aufgaben.',
   noSearchMatches: 'Keine offene Aufgabe passt zur Suche.',
 
+  // Schnellerfassung (Plan 12)
+  quickAddPlaceholder: 'Neue Aufgabe…',
+  quickAddHint: 'Neue Aufgabe (Taste N)',
+  quickAddPlan: 'Plan für die neue Aufgabe',
+  quickAddDay: (day: string) => `Neue Aufgabe am ${day}`,
+  quickAddNoPlan: 'Zuerst einen Plan anlegen',
+  tomorrow: 'Morgen',
+
   calendar: 'Kalender',
   calendarModes: { month: 'Monat', week: 'Woche' },
   previousPeriod: { month: 'Voriger Monat', week: 'Vorige Woche' },

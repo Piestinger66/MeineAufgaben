@@ -14,6 +14,7 @@ from meineaufgaben.schemas import (
     CurrentPlan,
     CurrentView,
     PlanView,
+    QuickAddPlan,
     ReminderSetting,
     ThemeSetting,
 )
@@ -86,6 +87,13 @@ def read_calendar_view(session: SessionDep) -> CalendarView:
 @router.put("/calendar-view")
 def set_calendar_view(data: CalendarView, session: SessionDep) -> CalendarView:
     return settings_service.set_calendar_view(session, data)
+
+
+@router.get("/quick-add-plan")
+def read_quick_add_plan(session: SessionDep) -> QuickAddPlan:
+    """Vorauswahl der Schnellerfassung. Gemerkt wird sie beim Anlegen, daher kein PUT."""
+    plan = settings_service.quick_add_plan(session)
+    return QuickAddPlan(plan_id=None if plan is None else plan.id)
 
 
 @router.get("/reminder")

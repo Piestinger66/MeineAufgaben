@@ -4,6 +4,7 @@
   import { onMount, untrack } from 'svelte';
   import MyTaskRow from './MyTaskRow.svelte';
   import OpenTaskPanel from './OpenTaskPanel.svelte';
+  import QuickAdd from './QuickAdd.svelte';
   import { L } from '../lib/labels.de';
   import { groupByDue } from '../lib/myTasks';
   import { OpenTasks, type OpenTasksDeps } from '../lib/openTasks.svelte';
@@ -13,11 +14,14 @@
     plans: PlanSummary[];
     today: string;
   }
-  let { plans, today, deletion, attempt, notify }: Props = $props();
+  let { plans, today, deletion, attempt, notify, refreshPlans }: Props = $props();
 
-  const store = new OpenTasks(untrack(() => ({ deletion, attempt, notify })));
+  const store = new OpenTasks(untrack(() => ({ deletion, attempt, notify, refreshPlans })));
   let searchField = $state<HTMLInputElement>();
+  let quickAddRow = $state<ReturnType<typeof QuickAdd>>();
+  let noDateOpen = $state(false);
 
+  const activePlans = $derived(plans.filter((plan) => !plan.archived));
   const planById = $derived(new Map(plans.map((plan) => [plan.id, plan])));
   const groups = $derived(
     groupByDue(store.visible, today, { keep: store.keep, frozen: store.frozen }),
@@ -28,9 +32,22 @@
     searchField?.select();
   }
 
+  /** Taste N */
+  export function quickAdd() {
+    quickAddRow?.focus();
+  }
+
   onMount(() => {
-    attempt(store.reload);
+    attempt(async () => {
+      await Promise.all([store.reload(), store.loadPreferred()]);
+    });
   });
+
+  async function create(planId: number, title: string, due: string | null) {
+    const created = await store.create(planId, title, due);
+    if (created && due === null) noDateOpen = true; // sonst bliebe die neue Aufgabe verborgen
+    return created;
+  }
 
   function onsearchkey(e: KeyboardEvent) {
     if (e.key === 'Escape' && store.query) {
@@ -53,6 +70,14 @@
   />
 </div>
 
+<QuickAdd
+  bind:this={quickAddRow}
+  plans={activePlans}
+  preferred={store.preferredPlanId}
+  {today}
+  oncreate={create}
+/>
+
 <div class="workspace">
   <div class="groups">
     {#if store.loaded && groups.length === 0}
@@ -67,6 +92,7 @@
               plan={planById.get(task.plan_id)}
               {today}
               open={task.id === store.openTaskId}
+              fresh={task.id === store.fresh}
               ontoggle={() => store.toggle(task)}
               onopen={() => store.open(task)}
             />
@@ -75,7 +101,7 @@
       {/snippet}
       <section aria-label={L.dueGroups[group]}>
         {#if group === 'no_date'}
-          <details>
+          <details open={noDateOpen} ontoggle={(e) => (noDateOpen = e.currentTarget.open)}>
             <summary>{L.groupWithCount(L.dueGroups[group], groupTasks.length)}</summary>
             {@render rows()}
           </details>

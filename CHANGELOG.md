@@ -6,6 +6,13 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Schnellerfassung in Übersicht und Kalender:** Neue Aufgaben lassen sich direkt in der
+  Übersicht (Eingabezeile mit Plan, Datum, **Heute** und **Morgen**) und am Kalendertag (**+**)
+  anlegen, ohne in den Plan zu wechseln. Die Taste **N** wirkt jetzt auch dort. Der zuletzt so
+  verwendete Plan ist vorausgewählt.
+
 ## [1.5.0] – 2026-12-21
 
 ### Neu

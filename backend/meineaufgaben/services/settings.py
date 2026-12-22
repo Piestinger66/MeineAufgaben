@@ -9,7 +9,7 @@ import json
 from datetime import datetime
 
 from pydantic import ValidationError
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from meineaufgaben.db.models import AppSetting, Plan
@@ -32,6 +32,7 @@ REMINDER = "reminder"
 # Name aus der ersten Fassung, die nur den Tag speicherte; ein alter Tag gilt als 0:00 Uhr
 REMINDER_LAST = "reminder_last_date"
 HIDE_HINT_SHOWN = "hide_hint_shown"
+QUICK_ADD_PLAN = "quick_add_plan_id"
 KNOWN_KEYS = frozenset(
     {
         CURRENT_PLAN,
@@ -41,6 +42,7 @@ KNOWN_KEYS = frozenset(
         REMINDER,
         REMINDER_LAST,
         HIDE_HINT_SHOWN,
+        QUICK_ADD_PLAN,
     }
 )
 PLAN_VIEW_PREFIX = "plan_view:"
@@ -69,14 +71,15 @@ def _read(session: Session, key: str) -> object:
         return None  # kaputter Wert: wie „nicht gesetzt“
 
 
-def _write(session: Session, key: str, value: object) -> None:
+def _write(session: Session, key: str, value: object, *, commit: bool = True) -> None:
     _check_key(key)
     row = session.get(AppSetting, key)
     if row is None:
         session.add(AppSetting(key=key, value=json.dumps(value)))
     else:
         row.value = json.dumps(value)
-    session.commit()
+    if commit:
+        session.commit()
 
 
 def current_plan(session: Session) -> Plan | None:
@@ -194,12 +197,40 @@ def set_hide_hint_shown(session: Session) -> None:
     _write(session, HIDE_HINT_SHOWN, True)
 
 
+def _active(session: Session, plan_id: object) -> Plan | None:
+    if type(plan_id) is not int:  # bool ist auch int – bewusst ausschließen
+        return None
+    plan = session.get(Plan, plan_id)
+    return plan if plan is not None and not plan.archived else None
+
+
+def quick_add_plan(session: Session) -> Plan | None:
+    """Vorauswahl der Schnellerfassung: zuletzt dort benutzter Plan, sonst der zuletzt
+    geöffnete, sonst der erste aktive – jeweils nur, wenn er noch aktiv ist."""
+    for key in (QUICK_ADD_PLAN, CURRENT_PLAN):
+        plan = _active(session, _read(session, key))
+        if plan is not None:
+            return plan
+    return session.scalar(
+        select(Plan).where(Plan.archived.is_(False)).order_by(Plan.sort_order, Plan.id).limit(1)
+    )
+
+
+def remember_quick_add_plan(session: Session, plan_id: int) -> None:
+    """Ohne Commit: wird zusammen mit der neuen Aufgabe gespeichert."""
+    _write(session, QUICK_ADD_PLAN, plan_id, commit=False)
+
+
 def forget_plan(session: Session, plan_id: int) -> None:
-    """Nach dem Löschen eines Plans: seine gemerkte Ansicht und sein Ausblenden im Kalender
-    entfernen (SQLite kann die ID später wieder vergeben)."""
+    """Nach dem Löschen eines Plans: seine gemerkte Ansicht, sein Ausblenden im Kalender und
+    seine Vorauswahl in der Schnellerfassung entfernen (SQLite kann die ID später wieder
+    vergeben)."""
     view = calendar_view(session)
     if plan_id in view.hidden_plan_ids:
         view.hidden_plan_ids.remove(plan_id)
         set_calendar_view(session, view)
-    session.execute(delete(AppSetting).where(AppSetting.key == _plan_view_key(plan_id)))
+    forgotten = [_plan_view_key(plan_id)]
+    if _read(session, QUICK_ADD_PLAN) == plan_id:
+        forgotten.append(QUICK_ADD_PLAN)
+    session.execute(delete(AppSetting).where(AppSetting.key.in_(forgotten)))
     session.commit()
