@@ -756,6 +756,6 @@ uv run python -m meineaufgaben
 - [x] `ROADMAP.md`: Plan 12 aus „Geplant“ in die Tabelle „Nach 1.0“ mit ✓ und Ergebnis
 - [x] `design.md`, Abschnitt Plan 12: Abweichungen vom Entwurf nachtragen
 - [x] `docs/sicherheit.md`: neuer Endpunkt erwähnen, falls dort Endpunkte aufgezählt sind
-- [ ] Security-Scan der Änderungen seit `8d5fe4f` (nach Bestätigung durch den Nutzer), Befunde beheben
-- [ ] Version 1.6.0 an allen drei Stellen, `uv lock`, `npm install --package-lock-only`;
+- [x] Security-Scan der Änderungen seit `8d5fe4f` (nach Bestätigung durch den Nutzer), Befunde beheben
+- [x] Version 1.6.0 an allen drei Stellen, `uv lock`, `npm install --package-lock-only`;
   Commit und Tag nur nach Freigabe

@@ -6,7 +6,7 @@ MeineAufgaben verwaltet Aufgaben in Plänen und Buckets, nach dem Vorbild von Mi
 Es läuft **komplett auf deinem eigenen Rechner**: keine Cloud, kein Benutzerkonto, deine Daten
 bleiben im Ordner `data/`.
 
-> **Version 1.5.** Was sich geändert hat, steht im [CHANGELOG](CHANGELOG.md), was als
+> **Version 1.6.** Was sich geändert hat, steht im [CHANGELOG](CHANGELOG.md), was als
 > Nächstes kommt, in der [Roadmap](ROADMAP.md).
 
 ## Schnellstart (Windows 10/11)
