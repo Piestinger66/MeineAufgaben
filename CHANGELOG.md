@@ -13,6 +13,11 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
   anlegen, ohne in den Plan zu wechseln. Die Taste **N** wirkt jetzt auch dort. Der zuletzt so
   verwendete Plan ist vorausgewählt.
 
+### Behoben
+
+- **Uhrzeit der Erinnerung:** Das Eingabefeld verlor nach der ersten Ziffer den Fokus und
+  speicherte eine falsche Uhrzeit. Jetzt lässt sie sich in einem Zug tippen, etwa „0600“ für 06:00.
+
 ## [1.5.0] – 2026-12-21
 
 ### Neu

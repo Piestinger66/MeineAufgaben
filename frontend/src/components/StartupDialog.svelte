@@ -1,6 +1,6 @@
 <script lang="ts">
   // „Start und Erinnerung“: Mit Windows starten und tägliche Erinnerung. Jede Änderung wird
-  // sofort gespeichert. Den Autostart setzt das Programmfenster in der Windows-Registry; im
+  // sofort gespeichert, die Uhrzeit erst nach der Eingabe (siehe saveTime). Den Autostart setzt das Programmfenster in der Windows-Registry; im
   // Browserbetrieb ist der Schalter gesperrt.
   import { onMount } from 'svelte';
   import * as api from '../lib/api/settings';
@@ -19,16 +19,19 @@
   let loaded = $state(false);
   let busy = $state(false);
   let error = $state<string | null>(null);
+  let timeField = $state<HTMLInputElement>();
+  /** laufendes Speichern der Erinnerung; false = fehlgeschlagen */
+  let saving: Promise<boolean> = Promise.resolve(true);
 
   $effect(() => {
     dialog?.showModal();
   });
 
-  async function attempt(action: () => Promise<void>) {
+  async function attempt(action: () => Promise<void>): Promise<boolean> {
     error = null;
-    busy = true;
     try {
       await action();
+      return true;
     } catch (e) {
       error = e instanceof ApiError ? e.message : L.errors.unknown;
       // echten Stand zurückholen (z. B. wenn Windows den Autostart abgelehnt hat)
@@ -36,8 +39,7 @@
         api.getAutostart().catch(() => autostart),
         api.getReminder().catch(() => reminder),
       ]);
-    } finally {
-      busy = false;
+      return false;
     }
   }
 
@@ -48,15 +50,41 @@
     });
   });
 
-  const toggleAutostart = (enabled: boolean) =>
-    attempt(async () => {
+  async function toggleAutostart(enabled: boolean) {
+    busy = true;
+    await attempt(async () => {
       autostart = await api.setAutostart(enabled);
     });
+    busy = false;
+  }
 
-  const saveReminder = (changes: Partial<ReminderSetting>) =>
-    attempt(async () => {
-      reminder = await api.setReminder({ ...reminder, ...changes });
-    });
+  // Ohne Sperre der Felder: Ein gesperrtes Feld verliert den Fokus, und der Klick, der das
+  // Uhrzeitfeld verlässt, ginge verloren. Nacheinander, damit die letzte Änderung gewinnt.
+  function saveReminder(changes: Partial<ReminderSetting>) {
+    const next = { ...reminder, ...changes };
+    reminder = next;
+    saving = saving.then(() =>
+      attempt(async () => {
+        await api.setReminder(next);
+      }),
+    );
+  }
+
+  // Erst beim Verlassen des Feldes, mit Enter oder beim Schließen: Der Browser meldet „change“
+  // nach jeder Ziffer – sonst würde beim Tippen von 0600 schon 00:00 gespeichert.
+  function saveTime() {
+    if (!timeField) return;
+    const time = timeField.value;
+    if (!time) timeField.value = reminder.time; // unvollständig: alte Uhrzeit zeigen
+    else if (time !== reminder.time) saveReminder({ time });
+  }
+
+  async function close() {
+    saveTime();
+    const saved = await saving;
+    saving = Promise.resolve(true); // nach einem Fehler schließt der nächste Versuch
+    if (saved) onclose();
+  }
 </script>
 
 <dialog
@@ -65,7 +93,7 @@
   aria-busy={busy}
   oncancel={(e) => {
     e.preventDefault();
-    onclose();
+    close();
   }}
 >
   <h2 id="startup-title">{L.startup}</h2>
@@ -90,21 +118,21 @@
         <input
           type="checkbox"
           checked={reminder.enabled}
-          disabled={busy}
           aria-describedby="reminder-hint"
           onchange={(e) => saveReminder({ enabled: e.currentTarget.checked })}
         />
         {L.dailyReminder}
       </label>
       <input
+        bind:this={timeField}
         type="time"
         aria-label={L.reminderTime}
         value={reminder.time}
-        disabled={!reminder.enabled || busy}
+        disabled={!reminder.enabled}
         required
-        onchange={(e) => {
-          const time = e.currentTarget.value;
-          if (time && time !== reminder.time) saveReminder({ time });
+        onblur={saveTime}
+        onkeydown={(e) => {
+          if (e.key === 'Enter') saveTime();
         }}
       />
     </div>
@@ -114,7 +142,7 @@
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   <div class="actions">
-    <button onclick={onclose}>{L.close}</button>
+    <button onclick={close}>{L.close}</button>
   </div>
 </dialog>
 

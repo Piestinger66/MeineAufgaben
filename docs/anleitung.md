@@ -285,7 +285,9 @@ gilt sofort.
 - **Tägliche Erinnerung um …:** Ab dieser Uhrzeit (Standard 08:00) kommt einmal am Tag eine
   Windows-Benachrichtigung, wenn Aufgaben heute fällig oder überfällig sind. Sie nennt die Anzahl
   und bis zu drei Titel. Ein Klick darauf öffnet die Übersicht. Gezählt werden offene Aufgaben
-  aktiver Pläne; ist nichts fällig, kommt keine Meldung.
+  aktiver Pläne; ist nichts fällig, kommt keine Meldung. Die Uhrzeit lässt sich ohne Doppelpunkt
+  tippen: „0600“ ergibt 06:00. Gespeichert wird sie mit Enter, beim Verlassen des Feldes oder beim
+  Schließen.
 
 War der PC zur Uhrzeit aus, kommt die Erinnerung beim nächsten Start. Stellst du die Uhrzeit auf
 später, wirst du am selben Tag zur neuen Zeit noch einmal erinnert. Erscheint gar keine
