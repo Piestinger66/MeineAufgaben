@@ -32,8 +32,7 @@
     {#each list as plan (plan.id)}
       <li>
         <button
-          class="plan"
-          class:current={plan.id === currentId}
+          class={['plan', { current: plan.id === currentId }]}
           aria-current={plan.id === currentId ? 'page' : undefined}
           onclick={() => onopen(plan.id)}
         >
@@ -49,8 +48,7 @@
   <div class="overall">
     {#each overall as { view, icon, name } (view)}
       <button
-        class="plan"
-        class:current={mode === view}
+        class={['plan', { current: mode === view }]}
         aria-current={mode === view ? 'page' : undefined}
         onclick={() => onview(view)}
       >

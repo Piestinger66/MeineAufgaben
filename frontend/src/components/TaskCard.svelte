@@ -31,7 +31,7 @@
   const priorityIcon = { urgent: '‼', important: '!', medium: '', low: '↓' } as const;
 </script>
 
-<article class="card" class:done>
+<article class={['card', { done }]}>
   {#if taskLabels.length}
     <ul class="labels">
       {#each taskLabels as label (label.id)}

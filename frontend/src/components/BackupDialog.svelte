@@ -153,12 +153,12 @@
         </thead>
         <tbody>
           {#each backups as backup (backup.name)}
-            {@const created = formatCreated(backup.created)}
-            {@const reason = reasonLabel(backup.reason)}
+            {const created = $derived(formatCreated(backup.created))}
+            {const reason = $derived(reasonLabel(backup.reason))}
             <tr>
               <td>{created}</td>
               <td>{reason}</td>
-              <td class="number" class:damaged={backup.tasks === null}>
+              <td class={['number', { damaged: backup.tasks === null }]}>
                 {backup.tasks ?? L.backupDamaged}
               </td>
               <td class="number">{formatSize(backup.size)}</td>

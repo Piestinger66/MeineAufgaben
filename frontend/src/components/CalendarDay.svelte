@@ -2,6 +2,7 @@
   // Ein Tag im Kalender: Ablagefläche für Aufgaben, im Monat mit „+n mehr“.
   // „+“ und Aufklappfeld liegen außerhalb der Ablagefläche – sonst hielte svelte-dnd-action sie
   // für Ziehobjekte.
+  import { fromAction } from 'svelte/attachments';
   import { dndzone, SOURCES, TRIGGERS, type DndEvent, type Item } from 'svelte-dnd-action';
   import { dayLabel, splitDay } from '../lib/calendar';
   import { trackKeyboardDrag } from '../lib/dnd';
@@ -78,13 +79,12 @@
   }
 </script>
 
-<div class="day" class:outside class:today={day === today}>
+<div class={['day', { outside, today: day === today }]}>
   <div class="head" bind:this={head}>
     {#if quickPlans.length}
       <button
         bind:this={addButton}
-        class="add"
-        class:shown={adding}
+        class={['add', { shown: adding }]}
         aria-label={L.quickAddDay(dayLabel(day))}
         title={L.quickAddDay(dayLabel(day))}
         aria-expanded={adding}
@@ -106,17 +106,16 @@
     {/if}
   </div>
   <div
-    class="tasks"
-    class:wrap
+    class={['tasks', { wrap }]}
     aria-label={dayLabel(day)}
     data-dnd-zone
-    use:dndzone={{
+    {@attach fromAction(dndzone, () => ({
       items,
       flipDurationMs: 0,
       type: 'calendar-task',
       dropTargetStyle: {},
       dropTargetClasses: ['drop-target'],
-    }}
+    }))}
     onconsider={consider}
     onfinalize={finalize}
   >

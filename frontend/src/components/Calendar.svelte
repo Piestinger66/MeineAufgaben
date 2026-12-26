@@ -138,7 +138,7 @@
     </div>
     <Menu label={L.calendarPlans} kind="dialog" align="right">
       {#snippet button()}
-        <span class:active={shownPlans.length < activePlans.length}>
+        <span class={{ active: shownPlans.length < activePlans.length }}>
           {shownPlans.length < activePlans.length
             ? L.plansShown(shownPlans.length, activePlans.length)
             : L.plans}
@@ -185,11 +185,10 @@
         {#each L.weekdaysShort as weekday (weekday)}<span>{weekday}</span>{/each}
       </div>
       <div
-        class="grid"
+        class={['grid', { week: mode === 'week' }]}
         bind:clientHeight={gridHeight}
         style:--chip="{CHIP_PX}px"
         style:--rows="repeat({weeks.length}, minmax({MIN_WEEK_PX}px, 1fr))"
-        class:week={mode === 'week'}
       >
         {#each weeks.flat() as day, index (day)}
           <CalendarDay

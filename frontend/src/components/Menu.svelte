@@ -35,8 +35,7 @@
 
 <div class="menu-root" bind:this={root}>
   <button
-    class="trigger"
-    class:plain
+    class={['trigger', { plain }]}
     aria-haspopup={kind}
     aria-expanded={open}
     aria-label={label}
@@ -46,7 +45,7 @@
     {@render button()}
   </button>
   {#if open}
-    <div class="menu" class:right={align === 'right'} class:up role={kind} aria-label={label}>
+    <div class={['menu', { right: align === 'right', up }]} role={kind} aria-label={label}>
       {@render children(close)}
     </div>
   {/if}

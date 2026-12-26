@@ -85,9 +85,9 @@
     </thead>
     <tbody>
       {#each tasks as task (task.id)}
-        {@const done = task.progress === 'completed'}
-        {@const due = dueState(task, today)}
-        <tr class:done>
+        {const done = $derived(task.progress === 'completed')}
+        {const due = $derived(dueState(task, today))}
+        <tr class={{ done }}>
           <td>
             <button
               class="check"
@@ -109,7 +109,7 @@
           <td>
             <span class="labels">
               {#each task.label_ids as id (id)}
-                {@const label = labelById.get(id)}
+                {const label = $derived(labelById.get(id))}
                 {#if label}
                   <span class="chip" style:--label={colorCss(label.color)}>{label.name}</span>
                 {/if}

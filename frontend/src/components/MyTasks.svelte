@@ -138,7 +138,7 @@
             {@render rows()}
           </details>
         {:else}
-          <h2 class:overdue={group === 'overdue'}>
+          <h2 class={{ overdue: group === 'overdue' }}>
             {L.groupWithCount(L.dueGroups[group], groupTasks.length)}
           </h2>
           {@render rows()}

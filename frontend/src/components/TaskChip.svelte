@@ -46,12 +46,7 @@
 
 <div
   bind:this={chip}
-  class="chip"
-  class:done
-  class:open
-  class:fresh
-  class:wrap
-  class:overdue
+  class={['chip', { done, open, fresh, wrap, overdue }]}
   style:--plan={plan ? colorCss(plan.color) : 'var(--border)'}
 >
   <button

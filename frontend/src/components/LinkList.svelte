@@ -52,13 +52,16 @@
     editing = null;
   }
 
-  const focus = (node: HTMLInputElement) => node.focus();
+  // Block statt Kurzform: Ein Attachment darf nur eine Aufräumfunktion oder nichts liefern.
+  const focus = (node: HTMLInputElement) => {
+    node.focus();
+  };
 </script>
 
 {#snippet form()}
   <form onsubmit={save}>
     <input
-      use:focus
+      {@attach focus}
       bind:value={target}
       maxlength={LINK_TARGET_MAX}
       placeholder={L.linkTargetHint}

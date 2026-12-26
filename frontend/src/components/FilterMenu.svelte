@@ -19,7 +19,7 @@
 
 <Menu label={L.filter} kind="dialog" align="right">
   {#snippet button()}
-    <span class:active={count > 0}>{count ? L.filterWithCount(count) : L.filter}</span>
+    <span class={{ active: count > 0 }}>{count ? L.filterWithCount(count) : L.filter}</span>
   {/snippet}
   {#snippet children()}
     <div class="groups">

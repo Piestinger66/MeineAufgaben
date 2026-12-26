@@ -4,6 +4,7 @@
   import { untrack } from 'svelte';
   import { dndzone, TRIGGERS, type DndEvent, type Item } from 'svelte-dnd-action';
   import { flip } from 'svelte/animate';
+  import { fromAction } from 'svelte/attachments';
   import { trackKeyboardDrag } from '../lib/dnd';
   import { L } from '../lib/labels.de';
   import { NAME_MAX, TITLE_MAX } from '../lib/limits';
@@ -128,13 +129,13 @@
     class="tasks"
     aria-label={bucket.name}
     data-dnd-zone
-    use:dndzone={{
+    {@attach fromAction(dndzone, () => ({
       items,
       flipDurationMs,
       type: 'task',
       dragDisabled: filtered,
       dropTargetStyle: { outline: '2px dashed var(--accent)', outlineOffset: '2px' },
-    }}
+    }))}
     onconsider={consider}
     onfinalize={finalize}
   >

@@ -73,8 +73,7 @@
           onchange={(e) => onupdate(item.id, { done: e.currentTarget.checked })}
         />
         <textarea
-          class="text"
-          class:done={item.done}
+          class={['text', { done: item.done }]}
           rows="1"
           value={item.text}
           maxlength={TITLE_MAX}

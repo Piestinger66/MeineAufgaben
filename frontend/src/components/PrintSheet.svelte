@@ -47,13 +47,13 @@
       {/if}
       <tbody>
         {#each section.rows as { task, place, labels } (task.id)}
-          {@const more = details && (task.notes.trim() !== '' || task.checklist_items.length > 0)}
-          <tr class="task" class:more>
+          {const more = $derived(details && (task.notes.trim() !== '' || task.checklist_items.length > 0))}
+          <tr class={['task', { more }]}>
             <td>{task.progress === 'completed' ? '☑' : '☐'}</td>
             <td>{task.title}</td>
             {#if doc.placeLabel !== null}<td>{place}</td>{/if}
             <td>{L.priorityLabels[task.priority]}</td>
-            <td class:overdue={dueState(task, today) === 'overdue'}>
+            <td class={{ overdue: dueState(task, today) === 'overdue' }}>
               {task.due_date ? formatDate(task.due_date) : ''}
             </td>
             <td>{labels}</td>

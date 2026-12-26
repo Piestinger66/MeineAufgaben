@@ -41,7 +41,7 @@
   const important = $derived(task.priority === 'urgent' || task.priority === 'important');
 </script>
 
-<li bind:this={row} class="row" class:done class:open class:fresh>
+<li bind:this={row} class={['row', { done, open, fresh }]}>
   <button
     class="check"
     aria-pressed={done}

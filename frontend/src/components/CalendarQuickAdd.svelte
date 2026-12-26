@@ -72,7 +72,7 @@
 </script>
 
 <!-- svelte-ignore a11y_interactive_supports_focus (der Fokus liegt immer in den Feldern) -->
-<div class="popup" class:above class:left={toLeft} role="dialog" aria-label={label} {onkeydown}>
+<div class={['popup', { above, left: toLeft }]} role="dialog" aria-label={label} {onkeydown}>
   <input
     bind:this={titleField}
     bind:value={title}

@@ -18,8 +18,7 @@
       aria-checked={key === value}
       aria-label={COLOR_LABELS[key]}
       title={COLOR_LABELS[key]}
-      class="swatch"
-      class:selected={key === value}
+      class={['swatch', { selected: key === value }]}
       style:background={colorCss(key)}
       onclick={() => onchange(key)}
     ></button>

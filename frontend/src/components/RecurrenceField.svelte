@@ -82,7 +82,7 @@
   </label>
 
   {#if recurrence && preset === 'custom'}
-    {@const rule = recurrence}
+    {const rule = $derived(recurrence)}
     <div class="custom">
       <label class="interval">
         {L.every}
