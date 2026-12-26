@@ -6,6 +6,11 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- In der Übersicht erschien bei vielen Aufgaben oder geöffneten Details rechts eine zweite
+  Bildlaufleiste, und das ganze Fenster ließ sich verschieben.
+
 ## [1.9.0] – 2026-12-22
 
 ### Neu

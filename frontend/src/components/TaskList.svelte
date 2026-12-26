@@ -125,7 +125,15 @@
 </div>
 
 <style>
-  .list { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+  .list {
+    position: relative; /* Bezugsrahmen für .sr-only, wie im Board */
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
   .add { align-self: flex-start; background: none; border-color: transparent; color: var(--accent); }
   table { border-collapse: collapse; width: 100%; background: var(--panel); border-radius: 8px; }
   th, td { text-align: left; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); }

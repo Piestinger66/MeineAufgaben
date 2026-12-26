@@ -155,7 +155,15 @@
   h1 { font-size: 1.4rem; margin: 0; }
   input[type='search'] { width: 14rem; margin-left: auto; }
   .workspace { flex: 1; min-height: 0; display: flex; gap: 1rem; }
-  .groups { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; }
+  .groups {
+    position: relative; /* Bezugsrahmen für .sr-only, wie im Board */
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
   section { display: flex; flex-direction: column; gap: 0.35rem; }
   /* Gruppenüberschrift klein wie „PLÄNE“ in der Seitenleiste */
   h2,

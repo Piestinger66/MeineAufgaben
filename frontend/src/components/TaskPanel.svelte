@@ -247,6 +247,7 @@
 
 <style>
   .panel {
+    position: relative; /* Bezugsrahmen für .sr-only, wie im Board */
     /* Wächst mit dem Fenster; im kleinsten Fenster (900 px) bleibt daneben Platz fürs Board. */
     flex: 0 0 clamp(22rem, 40vw, 44rem);
     display: flex;
