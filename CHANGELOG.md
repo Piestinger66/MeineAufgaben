@@ -6,10 +6,16 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [1.9.1] – 2026-12-26
+
 ### Behoben
 
 - In der Übersicht erschien bei vielen Aufgaben oder geöffneten Details rechts eine zweite
   Bildlaufleiste, und das ganze Fenster ließ sich verschieben.
+
+### Geändert
+
+- Die verwendeten Pakete sind auf aktuellem Stand.
 
 ## [1.9.0] – 2026-12-22
 
@@ -201,7 +207,8 @@ Microsoft Planner. Es läuft komplett auf dem eigenen PC: keine Cloud, kein Benu
 
 Einzelheiten: [docs/sicherheit.md](docs/sicherheit.md).
 
-[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.9.1...HEAD
+[1.9.1]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.9.1
 [1.9.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.9.0
 [1.8.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.8.0
 [1.7.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.7.0
