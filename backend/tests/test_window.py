@@ -1,15 +1,22 @@
 """Programmfenster: eigene Identität in der Taskleiste (ohne echtes Fenster testbar)."""
 
+import ctypes
+import sys
 import threading
 import time
+from ctypes import wintypes
 from pathlib import Path
+
+import pytest
 
 from meineaufgaben.window import (
     APP_USER_MODEL_ID,
     FLUSH_HOOK,
     close_or_hide,
     flush_before_close,
+    flush_on_session_end,
     set_app_user_model_id,
+    watch_session_end,
 )
 
 
@@ -303,3 +310,106 @@ def test_close_quits_without_tray():
     )
     assert handler() is False  # flush bricht das erste Schließen ab, wie bisher
     assert calls == ["merken", "leeren"]
+
+
+# --- Herunterfahren und Abmelden ---------------------------------------------------------
+# Windows fragt erst (WM_QUERYENDSESSION, 0 = abgelehnt) und meldet dann das Ergebnis
+# (WM_ENDSESSION, wParam 0 = doch nicht). Abgebrochenes Schließen gilt als Ablehnung.
+
+WM_QUERYENDSESSION, WM_ENDSESSION = 0x0011, 0x0016
+
+
+@pytest.fixture
+def refusing_window():
+    """Echtes Windows-Fenster, das wie WinForms bei abgebrochenem FormClosing mit 0 antwortet."""
+    if sys.platform != "win32":
+        pytest.skip("nur Windows")
+    user32 = ctypes.WinDLL("user32")
+    proc_type = ctypes.WINFUNCTYPE(
+        ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM
+    )
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, proc_type]
+    user32.SetWindowLongPtrW.restype = ctypes.c_void_p
+    user32.DefWindowProcW.argtypes = user32.SendMessageW.argtypes = [
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+    ]
+    user32.DefWindowProcW.restype = user32.SendMessageW.restype = ctypes.c_ssize_t
+    user32.DestroyWindow.argtypes = [wintypes.HWND]
+    seen = []
+
+    @proc_type
+    def refuse(hwnd, msg, wparam, lparam):
+        if msg in (WM_QUERYENDSESSION, WM_ENDSESSION):
+            seen.append(msg)
+            return 0
+        return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+
+    hwnd = user32.CreateWindowExW(0, "Static", "", 0, 0, 0, 0, 0, None, None, None, None)
+    user32.SetWindowLongPtrW(hwnd, -4, refuse)  # GWLP_WNDPROC
+    handle = type("Handle", (), {"ToInt64": lambda self: hwnd})()
+    window = type("Window", (), {"native": type("Native", (), {"Handle": handle})()})()
+    yield window, lambda msg, wparam=0: user32.SendMessageW(hwnd, msg, wparam, 0), seen
+    user32.DestroyWindow(hwnd)
+
+
+def install(window, on_session_end):
+    window.hook = watch_session_end(window, on_session_end)  # hält den Rückruf wie pywebview
+    window.hook()
+
+
+def test_shutdown_is_never_refused(refusing_window):
+    window, send, seen = refusing_window
+    ended = []
+    install(window, lambda: ended.append(True))
+    assert send(WM_QUERYENDSESSION) == 1
+    assert seen == []  # WinForms sieht die Frage nicht – kein FormClosing, kein Abbruch
+    assert ended == []  # noch offen, ob es wirklich dazu kommt
+
+
+def test_session_end_runs_hook_only_when_really_ending(refusing_window):
+    window, send, seen = refusing_window
+    ended = []
+    install(window, lambda: ended.append(True))
+    send(WM_ENDSESSION, 0)  # ein anderes Programm hat abgelehnt
+    assert ended == []
+    send(WM_ENDSESSION, 1)
+    assert ended == [True]
+    assert seen == [WM_ENDSESSION, WM_ENDSESSION]  # WinForms schließt danach selbst
+
+
+def test_failing_hook_does_not_stop_session_end(refusing_window):
+    window, send, seen = refusing_window
+
+    def broken():
+        raise RuntimeError("kaputt")
+
+    install(window, broken)
+    send(WM_ENDSESSION, 1)
+    assert seen == [WM_ENDSESSION]
+
+
+def test_session_end_flushes_while_messages_keep_flowing():
+    """evaluate_js braucht den Fenster-Thread: Beim Warten müssen Nachrichten weiterlaufen."""
+    window, pumped, calls = ClosingWindow(), threading.Event(), []
+    answer = window.evaluate_js
+
+    def evaluate_js(script, callback=None):
+        assert pumped.wait(5)
+        answer(script, callback)
+
+    window.evaluate_js = evaluate_js
+    flush_on_session_end(window, remember=lambda: calls.append("merken"), pump=pumped.set)()
+    assert calls == ["merken"]
+    assert FLUSH_HOOK in window.scripts[0]
+    assert not window.destroyed.is_set()  # Schließen übernimmt WinForms
+
+
+def test_session_end_does_not_wait_forever():
+    window = ClosingWindow(answer=False)
+    started = time.monotonic()
+    flush_on_session_end(window, remember=lambda: None, pump=lambda: None, timeout=0.1)()
+    assert time.monotonic() - started < 2

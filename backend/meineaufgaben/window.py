@@ -296,6 +296,21 @@ def title_setter(window) -> Callable[[str], None]:
     return set_title
 
 
+def _request_flush(window) -> threading.Event:
+    """Haken des Frontends in eigenem Thread aufrufen. Das Ereignis meldet: fertig (oder Fehler)."""
+    done = threading.Event()
+
+    def ask_frontend() -> None:
+        try:
+            window.evaluate_js(FLUSH_SCRIPT, lambda _result: done.set())
+        except Exception:
+            logger.exception("Wartendes Löschen vor dem Schließen fehlgeschlagen")
+            done.set()
+
+    threading.Thread(target=ask_frontend, daemon=True).start()
+    return done
+
+
 def flush_before_close(window, timeout: float = FLUSH_TIMEOUT) -> Callable[[], bool | None]:
     """Haken für window.events.closing: Ein Löschen in der Rückgängig-Frist wartet nur im
     Frontend – mit dem Fenster endet auch der Server, das Löschen ginge verloren.
@@ -308,17 +323,8 @@ def flush_before_close(window, timeout: float = FLUSH_TIMEOUT) -> Callable[[], b
     flushed = threading.Event()
     started = threading.Lock()
 
-    def ask_frontend(done: threading.Event) -> None:
-        try:
-            window.evaluate_js(FLUSH_SCRIPT, lambda _result: done.set())
-        except Exception:
-            logger.exception("Wartendes Löschen vor dem Schließen fehlgeschlagen")
-            done.set()
-
     def flush_then_close() -> None:
-        done = threading.Event()
-        threading.Thread(target=ask_frontend, args=(done,), daemon=True).start()
-        done.wait(timeout)
+        _request_flush(window).wait(timeout)
         flushed.set()
         window.destroy()
 
@@ -340,9 +346,10 @@ def close_or_hide(window, controller, *, remember, flush) -> Callable[[], bool |
     liefert – getrennte Haken würden beim Ausblenden trotzdem leeren und schließen.
 
     Mit Symbol im Infobereich: ausblenden (in eigenem Thread – hide() wartet auf den
-    Fenster-Thread, in dem dieser Haken läuft). Sonst, beim Beenden oder Abmelden wie bisher:
-    Lage merken, wartendes Löschen abschicken, schließen. flush_before_close schließt danach
-    selbst; der zweite Durchlauf landet wieder hier und geht durch."""
+    Fenster-Thread, in dem dieser Haken läuft). Sonst, beim Beenden: Lage merken, wartendes
+    Löschen abschicken, schließen. flush_before_close schließt danach selbst; der zweite
+    Durchlauf landet wieder hier und geht durch. Abmelden/Herunterfahren kommt hier nicht an
+    (watch_session_end)."""
 
     def hide() -> None:
         try:
@@ -361,7 +368,39 @@ def close_or_hide(window, controller, *, remember, flush) -> Callable[[], bool |
     return on_closing
 
 
+# --- Abmelden und Herunterfahren ---------------------------------------------------------
+
+
+def _pump_messages() -> None:
+    from System.Windows.Forms import Application
+
+    Application.DoEvents()
+
+
+def flush_on_session_end(
+    window,
+    *,
+    remember: Callable[[], None],
+    pump: Callable[[], None] = _pump_messages,
+    timeout: float = FLUSH_TIMEOUT,
+) -> Callable[[], None]:
+    """Haken für watch_session_end: Lage merken, wartendes Löschen abschicken und darauf warten –
+    danach darf Windows das Programm jederzeit beenden. Läuft im Fenster-Thread, den auch
+    evaluate_js braucht; deshalb beim Warten weiter Nachrichten verarbeiten (pump). timeout
+    bleibt unter den 5 Sekunden, nach denen Windows ein Programm als hängend meldet."""
+
+    def on_session_end() -> None:
+        remember()
+        done = _request_flush(window)
+        deadline = time.monotonic() + timeout
+        while not done.wait(0.01) and time.monotonic() < deadline:
+            pump()
+
+    return on_session_end
+
+
 WM_QUERYENDSESSION = 0x0011
+WM_ENDSESSION = 0x0016
 SUBCLASS_ID = 0x4D41  # „MA“
 SUBCLASSPROC = ctypes.WINFUNCTYPE(
     ctypes.c_ssize_t,
@@ -375,10 +414,14 @@ SUBCLASSPROC = ctypes.WINFUNCTYPE(
 
 
 def watch_session_end(window, on_session_end: Callable[[], None]) -> Callable[[], None]:
-    """Haken für before_show: Beim Abmelden/Herunterfahren löst WinForms FormClosing aus –
-    vorher muss feststehen, dass nicht ausgeblendet wird (sonst hielte das Programm Windows
-    auf). Die Unterklasse sieht WM_QUERYENDSESSION vor WinForms. SetWindowSubclass muss im
-    Fenster-Thread laufen; before_show tut das."""
+    """Haken für before_show: Abmelden/Herunterfahren nie ablehnen.
+
+    WinForms löst bei WM_QUERYENDSESSION FormClosing aus; ein abgebrochenes Schließen (ausblenden,
+    flush_before_close) gälte Windows als Ablehnung („Diese App verhindert das Herunterfahren“).
+    Die Unterklasse sieht die Nachricht vor WinForms und stimmt selbst zu. Ob es wirklich dazu
+    kommt, sagt erst WM_ENDSESSION (wParam 0: ein anderes Programm hat abgelehnt, alles läuft
+    weiter); dann folgt on_session_end, und WinForms schließt das Fenster ohne FormClosing.
+    SetWindowSubclass muss im Fenster-Thread laufen; before_show tut das."""
     keep: list = []  # Referenz auf den Rückruf halten, sonst räumt Python ihn ab
 
     def before_show() -> None:
@@ -404,7 +447,12 @@ def watch_session_end(window, on_session_end: Callable[[], None]) -> Callable[[]
             @SUBCLASSPROC
             def proc(hwnd, msg, wparam, lparam, _id, _data):
                 if msg == WM_QUERYENDSESSION:
-                    on_session_end()
+                    return 1
+                if msg == WM_ENDSESSION and wparam:
+                    try:
+                        on_session_end()
+                    except Exception:
+                        logger.exception("Fehler beim Abmelden")
                 return comctl32.DefSubclassProc(hwnd, msg, wparam, lparam)
 
             keep.append(proc)
@@ -471,7 +519,6 @@ def run_window(on_shown: Callable[[], None] | None = None, *, background: bool =
         ICON_PATH,
         on_open=controller.open,
         on_quit=controller.quit,
-        on_session_end=controller.session_ending,
     )
     if tray.start():
         controller.attach_tray(tray)
@@ -483,11 +530,14 @@ def run_window(on_shown: Callable[[], None] | None = None, *, background: bool =
 
     if placement is not None:
         window.events.before_show += restore_placement(window, placement)
-    window.events.before_show += watch_session_end(window, controller.session_ending)
+    remember = remember_placement(window, saved_placement)
+    window.events.before_show += watch_session_end(
+        window, flush_on_session_end(window, remember=remember)
+    )
     window.events.closing += close_or_hide(
         window,
         controller,
-        remember=remember_placement(window, saved_placement),
+        remember=remember,
         flush=flush_before_close(window),
     )
     # blockiert, bis das Fenster geschlossen wird; front_when_shown läuft daneben im Thread.

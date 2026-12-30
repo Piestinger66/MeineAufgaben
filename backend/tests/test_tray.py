@@ -46,7 +46,7 @@ def test_balloon_click_runs_callback_of_last_balloon_once(monkeypatch):
 
 def test_without_windows_tray_does_not_start(monkeypatch):
     monkeypatch.setattr(tray.sys, "platform", "linux")
-    icon = tray.Tray(tray.Path("x.ico"), on_open=print, on_quit=print, on_session_end=print)
+    icon = tray.Tray(tray.Path("x.ico"), on_open=print, on_quit=print)
     assert icon.start() is False
     icon.set_tooltip("geht ins Leere")  # kein Fehler
     icon.notify("Titel", "Text")

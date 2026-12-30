@@ -58,10 +58,6 @@ class Background:
         self._quitting.set()
         self._window.destroy()
 
-    def session_ending(self) -> None:
-        """Abmelden/Herunterfahren: nicht ausblenden, sondern normal schließen lassen."""
-        self._quitting.set()
-
     def hidden(self) -> None:
         """Nach dem Ausblenden: beim allerersten Mal erklären, wo das Programm geblieben ist."""
         with self._make_session() as session:

@@ -4,8 +4,7 @@ Windows 10/11 zeigt die „Sprechblase“ eines Symbols (NIF_INFO) als normale B
 ein Klick darauf kommt als NIN_BALLOONUSERCLICK zurück. So braucht es kein zusätzliches Paket.
 
 Das Symbol gehört zu einem unsichtbaren Fenster der obersten Ebene mit eigener Klasse:
-- nur solche Fenster bekommen die Rundrufe TaskbarCreated (Explorer neu gestartet) und
-  WM_QUERYENDSESSION;
+- nur solche Fenster bekommen den Rundruf TaskbarCreated (Explorer neu gestartet);
 - ein zweiter Start findet es über den Klassennamen und bittet per WM_SHOW_WINDOW, das
   Programmfenster zu zeigen (signal_running_instance). Mehr als „zeigen“ kann dieses Signal
   nicht auslösen.
@@ -32,7 +31,6 @@ WM_SHOW_WINDOW = WM_APP + 2  # zweiter Start: Programmfenster zeigen
 WM_NULL = 0x0000
 WM_DESTROY = 0x0002
 WM_CLOSE = 0x0010
-WM_QUERYENDSESSION = 0x0011
 WM_CONTEXTMENU = 0x007B
 NIN_SELECT = 0x0400
 NIN_KEYSELECT = 0x0401
@@ -247,10 +245,9 @@ class Tray:
         *,
         on_open: Callable[[], None],
         on_quit: Callable[[], None],
-        on_session_end: Callable[[], None],
     ) -> None:
         self._icon_path = icon_path
-        self._on_open, self._on_quit, self._on_session_end = on_open, on_quit, on_session_end
+        self._on_open, self._on_quit = on_open, on_quit
         self._clicks = BalloonClicks()
         self._lock = threading.Lock()
         self._ready = threading.Event()
@@ -389,9 +386,6 @@ class Tray:
             if msg == WM_SHOW_WINDOW:
                 _spawn(self._on_open)
                 return 0
-            if msg == WM_QUERYENDSESSION:
-                self._on_session_end()  # direkt: muss vor dem Schließen des Fensters gelten
-                return 1
             if self._taskbar_created and msg == self._taskbar_created:
                 self._add_icon()  # Explorer neu gestartet
                 return 0

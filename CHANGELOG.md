@@ -6,6 +6,11 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Behoben
+
+- Lief die App, brach Windows das Herunterfahren oder Abmelden ab („Diese App verhindert das
+  Herunterfahren“). Sie stimmt jetzt sofort zu; eine gerade gelöschte Aufgabe bleibt trotzdem gelöscht.
+
 ## [1.9.1] – 2026-12-26
 
 ### Behoben

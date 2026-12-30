@@ -482,8 +482,11 @@ Stand: 2026-12-21 · abgestimmt im Brainstorming
   wurde eine später gestellte Uhrzeit sonst übergangen.
 - Ein zweiter Start schickt zuerst eine Nachricht an das verborgene Symbolfenster
   (`MeineAufgaben.Infobereich`); erst ohne Antwort greift das bisherige Nach-vorne-Holen.
-- Herunterfahren: `WM_QUERYENDSESSION` wird per Fenster-Subclass abgefangen, bevor WinForms das
-  Schließen sieht; das Programm beendet sich dann wirklich, statt nur auszublenden.
+- Herunterfahren: Der Fenster-Subclass beantwortet `WM_QUERYENDSESSION` selbst mit „ja“, bevor
+  WinForms das Schließen sieht. Erst bei `WM_ENDSESSION` (es ist sicher so weit) merkt sich das
+  Programm die Lage und schickt wartendes Löschen ab (≤ 3 s). Lehnt ein anderes Programm ab, läuft
+  alles unverändert weiter. (Korrigiert 2026-12-30: Vorher brach die Löschfrist das erste
+  Schließen ab, und Windows wertete das als Ablehnung.)
 - Beim Start im Hintergrund wird das (unsichtbare) Fenster nicht nach vorne geholt, damit es
   nach der Anmeldung anderen Programmen nicht den Fokus nimmt.
 - Handtest 2026-12-21 bestanden: Autostart, Benachrichtigung und Klick, X mit Hinweis,

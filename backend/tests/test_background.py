@@ -137,12 +137,6 @@ def test_quit_closes_for_real(make_session, tray, window):
     assert window.calls == ["destroy"]
 
 
-def test_session_end_stops_hiding(make_session, tray, window):
-    bg = background(make_session, tray, window, datetime(2026, 12, 21, 9))
-    bg.session_ending()
-    assert bg.should_hide() is False
-
-
 def test_errors_in_tick_are_swallowed(tray, window):
     def broken():
         raise RuntimeError("DB weg")
