@@ -6,6 +6,8 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [1.9.2] – 2026-12-30
+
 ### Behoben
 
 - Lief die App, brach Windows das Herunterfahren oder Abmelden ab („Diese App verhindert das
@@ -212,7 +214,8 @@ Microsoft Planner. Es läuft komplett auf dem eigenen PC: keine Cloud, kein Benu
 
 Einzelheiten: [docs/sicherheit.md](docs/sicherheit.md).
 
-[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.9.1...HEAD
+[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.9.2...HEAD
+[1.9.2]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.9.2
 [1.9.1]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.9.1
 [1.9.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.9.0
 [1.8.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.8.0
