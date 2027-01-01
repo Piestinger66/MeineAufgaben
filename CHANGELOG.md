@@ -6,6 +6,8 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+## [1.10.0] – 2027-01-01
+
 ### Neu
 
 - **Erledigte löschen:** Ein Eintrag im Planmenü löscht nach einer Rückfrage alle erledigten
@@ -219,7 +221,8 @@ Microsoft Planner. Es läuft komplett auf dem eigenen PC: keine Cloud, kein Benu
 
 Einzelheiten: [docs/sicherheit.md](docs/sicherheit.md).
 
-[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.9.2...HEAD
+[Unreleased]: https://github.com/Piestinger66/MeineAufgaben/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.10.0
 [1.9.2]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.9.2
 [1.9.1]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.9.1
 [1.9.0]: https://github.com/Piestinger66/MeineAufgaben/releases/tag/v1.9.0
