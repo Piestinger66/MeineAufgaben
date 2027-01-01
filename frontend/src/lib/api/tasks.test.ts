@@ -61,6 +61,13 @@ describe('API für Aufgaben', () => {
     ],
     ['deleteTask', () => api.deleteTask(7), 'DELETE', '/api/tasks/7', undefined],
     [
+      'deleteCompletedTasks',
+      () => api.deleteCompletedTasks(3),
+      'DELETE',
+      '/api/plans/3/completed-tasks',
+      undefined,
+    ],
+    [
       'orderBucket',
       () => api.orderBucket(5, [2, 1]),
       'PUT',

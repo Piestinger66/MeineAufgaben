@@ -11,13 +11,18 @@
 
   interface Props {
     plan: PlanDetail;
+    /** erledigte Aufgaben im ganzen Plan, auch ausgefilterte */
+    completedCount: number;
     onrename: (name: string) => void;
     oncolor: (color: ColorKey) => void;
     onarchive: (archived: boolean) => void;
+    ondeletecompleted: () => void;
     ondelete: () => void;
     onlabels: () => void;
   }
-  let { plan, onrename, oncolor, onarchive, ondelete, onlabels }: Props = $props();
+  let {
+    plan, completedCount, onrename, oncolor, onarchive, ondeletecompleted, ondelete, onlabels,
+  }: Props = $props();
 
   let renaming = $state(false);
 </script>
@@ -51,6 +56,14 @@
         <hr />
         <button role="menuitem" onclick={() => { close(); onarchive(!plan.archived); }}>
           {plan.archived ? L.unarchive : L.archive}
+        </button>
+        <button
+          role="menuitem"
+          class="danger"
+          disabled={completedCount === 0}
+          onclick={() => { close(); ondeletecompleted(); }}
+        >
+          {L.deleteCompletedCount(completedCount)}
         </button>
         <button role="menuitem" class="danger" onclick={() => { close(); ondelete(); }}>
           {L.deletePlan}

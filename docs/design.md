@@ -154,6 +154,8 @@ Nach `~/.claude/memory/domain/sicheres-programmieren.md`, Muster aus Ahnengrün:
   Meldung
 - **Aufgabe löschen** mit einige Sekunden sichtbarem „Rückgängig“; Bucket/Plan löschen mit
   Rückfrage
+- **Erledigte Aufgaben eines Plans löschen** (Planmenü, `DELETE /api/plans/{id}/completed-tasks`)
+  mit Rückfrage samt Anzahl; gilt für den ganzen Plan, auch bei aktivem Filter
 
 ## Tests und Qualität
 

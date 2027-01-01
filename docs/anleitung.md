@@ -34,6 +34,10 @@ Das kleine Dreieck neben dem Plannamen öffnet das **Planmenü**:
 - **Farbe**: der Punkt vor dem Plan in Seitenleiste und Kopfzeile nimmt die Farbe an.
 - **Archivieren**: der Plan wandert in der Seitenleiste nach unten unter „Archiviert“ und
   bekommt das Kennzeichen „Archiviert“. **Wiederherstellen** im selben Menü holt ihn zurück.
+- **Erledigte löschen**: löscht alle erledigten Aufgaben des Plans auf einmal. Die Zahl
+  dahinter zeigt, wie viele es sind. Vorher kommt eine Rückfrage, ein **Rückgängig** gibt es danach
+  nicht. Auch Erledigtes, das Filter oder Suche gerade ausblenden, wird gelöscht. Offene Aufgaben
+  bleiben, auch die nächste Aufgabe einer Wiederholung.
 - **Plan löschen**: löscht den Plan mit allen Buckets, Bezeichnungen und Aufgaben. Vorher kommt eine
   Rückfrage. Gelöschte Pläne lassen sich nicht zurückholen.
 
@@ -121,7 +125,8 @@ Details, auch in Übersicht und Kalender. Zielplan und Bucket wählen, dann **Ve
 
 **Löschen:** **Aufgabe löschen** unten in den Details. Die Aufgabe verschwindet sofort, unten
 erscheint für 5 Sekunden **Rückgängig**. Danach ist sie endgültig weg. Schließt du das
-Programm vorher, wird sie trotzdem gelöscht.
+Programm vorher, wird sie trotzdem gelöscht. Alle erledigten Aufgaben eines Plans auf einmal löscht
+der Eintrag **Erledigte löschen** im [Planmenü](#pläne).
 
 ## Wiederkehrende Aufgaben
 

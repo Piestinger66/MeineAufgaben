@@ -34,6 +34,12 @@ def create_task_in_plan(plan_id: int, data: QuickTaskCreate, session: SessionDep
     return TaskOut.model_validate(task_service.create_task_in_plan(session, plan_id, data))
 
 
+@router.delete("/plans/{plan_id}/completed-tasks", status_code=204)
+def delete_completed_tasks(plan_id: int, session: SessionDep) -> None:
+    """Alle erledigten Aufgaben des Plans löschen."""
+    task_service.delete_completed_tasks(session, plan_id)
+
+
 @router.get("/my-tasks")
 def list_my_tasks(session: SessionDep) -> list[TaskOut]:
     """Offene Aufgaben aller aktiven Pläne (Ansicht „Übersicht“)."""

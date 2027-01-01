@@ -208,6 +208,15 @@ def test_deleting_previous_task_keeps_next(client, task):
     assert [t["id"] for t in tasks_of(client, task["plan_id"])] == [nxt["id"]]
 
 
+def test_deleting_completed_tasks_keeps_series(client, task):
+    """Erledigte gesammelt löschen: Die offene Nachfolgerin läuft mit ihrer Regel weiter."""
+    weekly_task(client, task)
+    nxt = complete(client, task["id"])["next_task"]
+    assert client.delete(f"/api/plans/{task['plan_id']}/completed-tasks").status_code == 204
+    (left,) = tasks_of(client, task["plan_id"])
+    assert left["id"] == nxt["id"] and left["recurrence"] == nxt["recurrence"]
+
+
 def test_month_day_survives_short_month(client, task, monkeypatch):
     monkeypatch.setattr(task_service, "local_today", lambda: date(2027, 1, 31))
     patch(

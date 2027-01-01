@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from meineaufgaben.db.models import (
@@ -396,6 +396,16 @@ def copy_task(session: Session, task_id: int, data: TaskTarget) -> Task:
 def delete_task(session: Session, task_id: int) -> None:
     """Löscht die Aufgabe samt Checkliste, Links und Bezeichnungs-Zuordnungen (CASCADE)."""
     session.delete(get_task(session, task_id))
+    session.commit()
+
+
+def delete_completed_tasks(session: Session, plan_id: int) -> None:
+    """Löscht alle erledigten Aufgaben des Plans auf einmal. Ein einziges SQL-DELETE: Abhängiges
+    räumt die Datenbank ab (CASCADE), offene Nachfolgerinnen einer Serie bleiben (SET NULL)."""
+    get_plan(session, plan_id)  # unbekannter Plan → 404
+    session.execute(
+        delete(Task).where(Task.plan_id == plan_id, Task.progress == Progress.COMPLETED)
+    )
     session.commit()
 
 

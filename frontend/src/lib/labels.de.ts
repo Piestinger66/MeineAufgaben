@@ -93,6 +93,13 @@ export const L = {
   archive: 'Archivieren',
   unarchive: 'Wiederherstellen',
   archivedBadge: 'Archiviert',
+  deleteCompleted: 'Erledigte löschen',
+  deleteCompletedCount: (count: number) => `Erledigte löschen (${count})`,
+  confirmDeleteCompleted: (name: string, count: number, filtering: boolean) =>
+    (count === 1
+      ? `Die erledigte Aufgabe in „${name}“ endgültig löschen?`
+      : `${count} erledigte Aufgaben in „${name}“ endgültig löschen?`) +
+    (filtering ? ' Das gilt auch für Aufgaben, die Filter oder Suche gerade ausblenden.' : ''),
   deletePlan: 'Plan löschen',
   confirmDeletePlan: (name: string) =>
     `Plan „${name}“ mit allen Buckets, Bezeichnungen und Aufgaben endgültig löschen?`,

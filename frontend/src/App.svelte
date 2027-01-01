@@ -108,6 +108,7 @@
   // Ein Baustein für alle Ansichten – es wartet im ganzen Programm höchstens eine Löschung.
   const deletion = new PendingDelete(UNDO_MS);
   const visibleTasks = $derived(tasks.filter((t) => t.id !== deletion.hiddenId));
+  const completedCount = $derived(visibleTasks.filter((t) => t.progress === 'completed').length);
   // Kurze Meldung ohne Knopf, z. B. „Nächste Aufgabe am … angelegt“ (Wiederholung).
   const notice = new Notice();
 
@@ -406,6 +407,22 @@
     return attempt(() => orReload(() => taskApi.deleteTask(task.id)));
   }
 
+  /** Alle erledigten des Plans. Mit Rückfrage statt Rückgängig, wie bei Bucket und Plan. */
+  function askDeleteCompleted() {
+    if (!plan || completedCount === 0) return;
+    const { id, name } = plan;
+    confirmation = {
+      message: L.confirmDeleteCompleted(name, completedCount, filtering),
+      label: L.deleteCompleted,
+      run: async () => {
+        await deletion.flush(); // sonst träfe das wartende Löschen auf eine schon gelöschte Aufgabe
+        await taskApi.deleteCompletedTasks(id);
+        if (openTask?.progress === 'completed') openTaskId = null;
+        await reloadTasks();
+      },
+    };
+  }
+
   // --- Ansicht, Filter, Suche, Darstellung --------------------------------------------
 
   function changeView(next: PlanView) {
@@ -561,9 +578,11 @@
       <div class="topbar">
         <PlanHeader
           {plan}
+          {completedCount}
           onrename={(name) => changePlan({ name })}
           oncolor={(color) => changePlan({ color })}
           onarchive={(archived) => changePlan({ archived })}
+          ondeletecompleted={askDeleteCompleted}
           ondelete={askDeletePlan}
           onlabels={() => (showLabels = true)}
         />

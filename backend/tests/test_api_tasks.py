@@ -146,6 +146,35 @@ def test_delete_task(client, make_plan, make_task):
     assert client.delete(f"/api/tasks/{task['id']}").status_code == 404
 
 
+def test_delete_completed_tasks_of_plan(client, make_plan, make_task):
+    plan, other = make_plan("A"), make_plan("B")
+    second = client.post(f"/api/plans/{plan['id']}/buckets", json={"name": "Zwei"}).json()
+    done = [make_task(first_bucket(plan), "Fertig 1"), make_task(second["id"], "Fertig 2")]
+    started = make_task(first_bucket(plan), "In Arbeit")
+    opened = make_task(second["id"], "Offen")
+    foreign = make_task(first_bucket(other), "Fertig woanders")
+    client.post(f"/api/tasks/{done[0]['id']}/checklist", json={"text": "Punkt"})
+    patch(client, started["id"], progress="in_progress")
+    for task in [*done, foreign]:
+        patch(client, task["id"], progress="completed")
+
+    assert client.delete(f"/api/plans/{plan['id']}/completed-tasks").status_code == 204
+
+    assert {t["id"] for t in tasks_of(client, plan["id"])} == {started["id"], opened["id"]}
+    assert [t["id"] for t in tasks_of(client, other["id"])] == [foreign["id"]]
+
+
+def test_delete_completed_tasks_without_any(client, make_plan, make_task):
+    plan = make_plan()
+    task = make_task(first_bucket(plan))
+    assert client.delete(f"/api/plans/{plan['id']}/completed-tasks").status_code == 204
+    assert [t["id"] for t in tasks_of(client, plan["id"])] == [task["id"]]
+
+
+def test_delete_completed_tasks_of_unknown_plan(client):
+    assert client.delete("/api/plans/999/completed-tasks").status_code == 404
+
+
 def test_unknown_task(client):
     assert patch(client, 999, title="X").status_code == 404
 

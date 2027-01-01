@@ -24,6 +24,9 @@ export const updateTask = (id: number, changes: TaskChanges): Promise<TaskUpdate
 /** keepalive: Das verzögerte Löschen (Rückgängig) wird oft erst beim Schließen abgeschickt. */
 export const deleteTask = (id: number): Promise<void> =>
   request('DELETE', `/tasks/${id}`, undefined, { keepalive: true });
+/** Alle erledigten Aufgaben des Plans, unabhängig von Filter und Suche. */
+export const deleteCompletedTasks = (planId: number): Promise<void> =>
+  request('DELETE', `/plans/${planId}/completed-tasks`);
 /** ids: vollständige neue Reihenfolge des Buckets, auch Aufgaben aus anderen Buckets. */
 export const orderBucket = (bucketId: number, ids: number[]): Promise<Task[]> =>
   request('PUT', `/buckets/${bucketId}/task-order`, { ids });

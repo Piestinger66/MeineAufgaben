@@ -6,6 +6,11 @@ Alle wichtigen Änderungen an MeineAufgaben stehen hier. Das Format folgt
 
 ## [Unreleased]
 
+### Neu
+
+- **Erledigte löschen:** Ein Eintrag im Planmenü löscht nach einer Rückfrage alle erledigten
+  Aufgaben des Plans auf einmal.
+
 ## [1.9.2] – 2026-12-30
 
 ### Behoben
